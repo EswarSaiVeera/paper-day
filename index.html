@@ -400,7 +400,7 @@ function sanitize(s){s=clean(s);if(!validState(s))return null;
   return s}
 function load(){let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=raw&&sanitize(raw);if(!S){S=seed();save()}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Could not save — storage is full or blocked')}}
-function commit(){save();render()}
+function commit(){commits++;save();render()}
 
 /* ================= derived data (single source of truth) ================= */
 const pagesOn=d=>sum(S.books.map(b=>b.log[d]||0));
@@ -730,12 +730,30 @@ function renderNav(){const nav=$('#bnav');
   nav.querySelector('.ind').style.transform=`translateX(${idx*100}%)`;
   nav.querySelector('[data-k=more] span').textContent=NAV.includes(page)?'More':PAGES.find(p=>p[0]===page)[1]}
 function enterAnim(){const m=$('#main');m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');clearTimeout(enterAnim.t);enterAnim.t=setTimeout(()=>m.classList.remove('enter'),1000)}
+/* Update the page in place: only nodes that changed are touched, so nothing flickers,
+   scroll position stays, and transitions (progress bars, toggles) animate smoothly. */
+function morph(a,b){
+  if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName){a.replaceWith(b);return}
+  if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return}
+  for(const{name}of[...a.attributes])if(!b.hasAttribute(name))a.removeAttribute(name);
+  for(const{name,value}of[...b.attributes])if(a.getAttribute(name)!==value)a.setAttribute(name,value);
+  const tag=a.nodeName;
+  if(tag==='TEXTAREA'){if(a!==document.activeElement&&a.value!==b.textContent)a.value=b.textContent;return}
+  if(tag==='INPUT'){if(a.type==='checkbox'||a.type==='radio')a.checked=b.hasAttribute('checked');else if(a.type!=='file'&&a!==document.activeElement)a.value=b.getAttribute('value')??'';return}
+  morphChildren(a,b);
+  if(tag==='SELECT'){const o=b.querySelector('option[selected]');if(o&&a!==document.activeElement)a.value=o.value}}
+function morphChildren(a,b){const ac=[...a.childNodes],bc=[...b.childNodes];
+  for(let i=0;i<bc.length;i++){if(i<ac.length)morph(ac[i],bc[i]);else a.appendChild(bc[i])}
+  for(let i=bc.length;i<ac.length;i++)ac[i].parentNode&&a.removeChild(ac[i])}
+function patchHTML(el,html){const t=document.createElement('template');t.innerHTML=html;if(!el.firstChild){el.replaceChildren(t.content);return}morphChildren(el,t.content)}
+let commits=0;
 function render(){
   document.documentElement.dataset.theme=S.settings.theme;applyLook();
   $('meta[name=theme-color]').content=S.settings.theme==='dark'?'#1c1a21':'#f7f1e6';
-  $('#side').innerHTML=`<div class="logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6aa8c"/><stop offset="1" stop-color="#a08cde"/></linearGradient></defs><rect width="34" height="34" rx="10" fill="url(#lg)"/><circle cx="17" cy="17" r="10" fill="#fff" fill-opacity=".28" stroke="#fff" stroke-opacity=".6"/><path d="M17 9.8a7.2 7.2 0 1 1-7.2 7.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M14 17.3l2.2 2.2 4.2-4.7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="serif" style="font-size:19px">My Tracker</b></div>`+PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" data-a="go" data-p="${k}" style="--c:${c}">${svgI(k)}${l}</button>`).join('')+`<span class="sp"></span><button class="navb" data-a="cmd">${svgI('search')} Search <kbd style="margin-left:auto">Ctrl K</kbd></button><button class="navb" data-a="settings">⚙️ Settings</button>`;
+  patchHTML($('#side'),`<div class="logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6aa8c"/><stop offset="1" stop-color="#a08cde"/></linearGradient></defs><rect width="34" height="34" rx="10" fill="url(#lg)"/><circle cx="17" cy="17" r="10" fill="#fff" fill-opacity=".28" stroke="#fff" stroke-opacity=".6"/><path d="M17 9.8a7.2 7.2 0 1 1-7.2 7.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M14 17.3l2.2 2.2 4.2-4.7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="serif" style="font-size:19px">My Tracker</b></div>`+PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" data-a="go" data-p="${k}" style="--c:${c}">${svgI(k)}${l}</button>`).join('')+`<span class="sp"></span><button class="navb" data-a="cmd">${svgI('search')} Search <kbd style="margin-left:auto">Ctrl K</kbd></button><button class="navb" data-a="settings">⚙️ Settings</button>`);
   renderNav();
-  const sy=window.scrollY;$('#main').innerHTML=RENDER[page]();window.scrollTo(0,sy);
+  const m=$('#main'),tpl=document.createElement('template');tpl.innerHTML=RENDER[page]();const nx=tpl.content.firstElementChild;nx.dataset.pg=page;
+  if(m.firstElementChild&&m.firstElementChild.dataset.pg===page)morph(m.firstElementChild,nx);else m.replaceChildren(nx);
   attachDrags();
 }
 function go(p){if(!RENDER[p])return;const same=p===page;page=p;history.replaceState(null,'','#'+p);closeModal();window.scrollTo({top:0,behavior:same?'smooth':'instant'});render();if(!same)enterAnim()}
@@ -990,7 +1008,7 @@ const F={
  pages:(f,fd)=>logPages(f.dataset.id,Number(fd.get('p'))),
 };
 document.addEventListener('input',e=>{if(e.target.id==='gi'){S.settings.glass=+e.target.value;applyLook();const v=$('#giv');v&&(v.textContent=glassName(S.settings.glass))}});
-document.addEventListener('submit',e=>{const f=e.target.closest('form[data-f]');if(!f)return;e.preventDefault();F[f.dataset.f](f,new FormData(f))});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-f]');if(!f)return;e.preventDefault();const c=commits;F[f.dataset.f](f,new FormData(f));if(commits!==c)f.reset()});
 document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmd();return}
   if(e.key==='Escape'&&!$('#modal').hidden){closeModalAnim();return}
@@ -1016,15 +1034,15 @@ function calShift(n){
   else{const d=parseD(UI.calRef),nm=new Date(d.getFullYear(),d.getMonth()+n,1),dim=new Date(nm.getFullYear(),nm.getMonth()+1,0).getDate();UI.calRef=iso(nm);UI.calSel=iso(new Date(nm.getFullYear(),nm.getMonth(),Math.min(+UI.calSel.slice(8),dim)))}
   render()}
 function attachDrags(){
-  $$('.tl-item').forEach(el=>{const it=S.items.find(i=>i.id===el.dataset.tl);if(!it)return;const top0=parseFloat(el.style.top);
-    const nt=dy=>clamp(Math.round((toMin(it.time)+dy/HOUR*60)/15)*15,0,24*60-15);
-    draggable(el,{onMove:(dx,dy)=>{el.style.transform=`translateY(${dy}px)`;el.querySelector('small').textContent=`→ ${t12(fromMin(nt(dy)))}`},
-      onDrop:(dx,dy,ev,cancel)=>{el.style.transform='';if(cancel)return render();const v=fromMin(nt(dy));if(v!==it.time){it.time=v;commit();toast(`⏱ ${it.title} moved to ${t12(v)}`)}else render()}})});
-  $$('[data-chip]').forEach(el=>{const[type,id,from]=el.dataset.chip.split(':');let over=null;
+  $$('.tl-item').forEach(el=>{if(el._drag)return;el._drag=1;const it=()=>S.items.find(i=>i.id===el.dataset.tl);
+    const nt=dy=>clamp(Math.round((toMin((it()||{}).time)+dy/HOUR*60)/15)*15,0,24*60-15);
+    draggable(el,{onMove:(dx,dy)=>{el.style.transform=`translateY(${dy}px)`;const sm=el.querySelector('small');sm&&(sm.textContent=`→ ${t12(fromMin(nt(dy)))}`)},
+      onDrop:(dx,dy,ev,cancel)=>{el.style.transform='';const x=it();if(cancel||!x)return render();const v=fromMin(nt(dy));if(v!==x.time){x.time=v;commit();toast(`⏱ ${x.title} moved to ${t12(v)}`)}else render()}})});
+  $$('[data-chip]').forEach(el=>{if(el._drag)return;el._drag=1;let over=null;const info=()=>el.dataset.chip.split(':');
     draggable(el,{onMove:(dx,dy,ev)=>{el.style.transform=`translate(${dx}px,${dy}px)`;const day=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-day]');if(over!==day){over&&over.classList.remove('over');over=day;day&&day.classList.add('over')}},
       onDrop:(dx,dy,ev,cancel)=>{el.style.transform='';over&&over.classList.remove('over');const day=!cancel&&document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-day]')?.dataset.day;
-        if(!day||day===from||!moveEntry(type,id,from,day))render()}})});
-  const sw=$('#swipe');if(sw){let x0=null,y0=0;sw.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+        const[type,id,from]=info();if(!day||day===from||!moveEntry(type,id,from,day))render()}})});
+  const sw=$('#swipe');if(sw&&!sw._swipe){sw._swipe=1;let x0=null,y0=0;sw.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
     sw.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){dragJust=true;setTimeout(()=>dragJust=false,120);calShift(dx<0?1:-1)}},{passive:true})}}
 
 /* ================= timers: focus, clock refresh, reminders ================= */
