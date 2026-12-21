@@ -1,6 +1,6 @@
 {
-  "name": "Paper Day — Personal Planner",
-  "short_name": "Paper Day",
+  "name": "My Tracker",
+  "short_name": "My Tracker",
   "description": "A calm, colourful planner for your day, health, money, family, books and journal.",
   "start_url": "./index.html#today",
   "scope": "./",

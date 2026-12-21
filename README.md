@@ -1,4 +1,4 @@
-# Paper Day — personal day planner (standalone build)
+# My Tracker — personal day planner (standalone build)
 
 Open `paper-day.html` by double-clicking it. It needs no server, no install and no internet connection. Your data is saved in the browser's localStorage, so each browser has its own copy. Use **Data & settings → Export** to keep a backup.
 
