@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://my-tracker-esv.firebaseapp.com https://accounts.google.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f1e6">
@@ -374,6 +374,13 @@ function seed(){
 
 /* ================= state & storage ================= */
 const KEY='paperday.v1';let S;
+/* ===== Cloud sync (Firebase). The phone copy stays the main copy; the cloud copy follows it. ===== */
+const FB_CFG={apiKey:"AIzaSyCIiRK0p22Npo38jFdFtIZKWpda1ZQ4u3E",authDomain:"my-tracker-esv.firebaseapp.com",projectId:"my-tracker-esv",storageBucket:"my-tracker-esv.firebasestorage.app",messagingSenderId:"331383229492",appId:"1:331383229492:web:1866c9b060184dbc7cce61"};
+const FBU='https://www.gstatic.com/firebasejs/10.14.1/';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const SYNC={fb:null,user:null,state:'off',started:false,unsub:null,ref:null,timer:null,applying:false,last:0,
+  dev:lsGet('mt.dev')||(()=>{const d=Date.now().toString(36)+Math.random().toString(36).slice(2,8);lsSet('mt.dev',d);return d})()};
+const localUpd=()=>+(lsGet('mt.upd')||0);
 const PROFILE0={name:'',age:0,sex:'',height:0,weight:0,target:0,activity:'moderate',img:''};
 function validState(s){return s&&s.v===1&&Array.isArray(s.items)&&s.money&&s.health&&Array.isArray(s.books)}
 /* Security: every value from storage or an imported backup is cleaned before use, so a tampered file
@@ -411,7 +418,8 @@ function sanitize(s){s=clean(s);if(!validState(s))return null;
   s.money.daily=Math.max(1,+s.money.daily||1500);s.money.monthly=Math.max(1,+s.money.monthly||45000);s.money.saveGoal=Math.max(0,+s.money.saveGoal||0);
   return s}
 function load(){let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=raw&&sanitize(raw);if(!S){S=seed();save()}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Could not save — storage is full or blocked')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Could not save — storage is full or blocked')}
+  if(!SYNC.applying){lsSet('mt.upd',String(Date.now()));if(SYNC.user)schedulePush()}}
 function commit(){commits++;save();render()}
 
 /* ================= derived data (single source of truth) ================= */
@@ -772,6 +780,42 @@ function go(p){if(!RENDER[p])return;const same=p===page;page=p;history.replaceSt
 
 /* ================= modal / toast / forms ================= */
 let modalDel=null;
+function fbLoad(){if(SYNC.fb)return Promise.resolve(SYNC.fb);if(SYNC.loading)return SYNC.loading;
+  SYNC.loading=Promise.all(['app','auth','firestore'].map(m=>import(FBU+'firebase-'+m+'.js'))).then(([a,au,fs])=>{const app=a.initializeApp(FB_CFG);
+    SYNC.fb={au,fs,auth:au.getAuth(app),db:fs.getFirestore(app)};return SYNC.fb}).catch(e=>{SYNC.loading=null;throw e});return SYNC.loading}
+async function syncStart(){if(SYNC.started)return;SYNC.started=true;SYNC.state='connecting';syncUI();
+  try{const f=await fbLoad();f.au.getRedirectResult(f.auth).catch(()=>{});
+    f.au.onAuthStateChanged(f.auth,u=>{SYNC.user=u;if(u){lsSet('mt.signedin','1');syncAttach()}else{syncDetach();SYNC.state='off';syncUI()}})}
+  catch(e){SYNC.started=false;SYNC.state=navigator.onLine?'error':'offline';syncUI()}}
+async function syncAttach(){const{fs,db}=SYNC.fb,u=SYNC.user;SYNC.ref=fs.doc(db,'users',u.uid);SYNC.state='syncing';syncUI();
+  try{const snap=await fs.getDoc(SYNC.ref),r=snap.exists()?snap.data():null,linked=lsGet('mt.linked')===u.uid;
+    if(r&&typeof r.data==='string'){
+      if(!linked){if(confirm(`Your Google account already has My Tracker data (last changed ${new Date(r.updated||0).toLocaleString()}).\n\nOK = use that cloud data on this device (recommended)\nCancel = replace the cloud data with what is on this device`))applyRemote(r);else await pushNow()}
+      else if((r.updated||0)>localUpd())applyRemote(r);else if(localUpd()>(r.updated||0))await pushNow()}
+    else await pushNow();
+    lsSet('mt.linked',u.uid)}
+  catch(e){SYNC.state=navigator.onLine?'error':'offline';syncUI();return}
+  SYNC.unsub&&SYNC.unsub();
+  SYNC.unsub=fs.onSnapshot(SYNC.ref,snap=>{const r=snap.data();if(!r||snap.metadata.hasPendingWrites)return;
+    if(r.dev!==SYNC.dev&&(r.updated||0)>localUpd()&&typeof r.data==='string'){applyRemote(r);toast('☁️ Updated from your other device')}
+    if(SYNC.state!=='syncing'){SYNC.state='on';SYNC.last=Date.now();syncUI()}},()=>{SYNC.state='error';syncUI()});
+  if(SYNC.state!=='syncing'){SYNC.state='on';SYNC.last=Date.now()}syncUI()}
+function syncDetach(){SYNC.unsub&&SYNC.unsub();SYNC.unsub=null;SYNC.ref=null;clearTimeout(SYNC.timer)}
+function applyRemote(r){let s=null;try{s=sanitize(JSON.parse(r.data))}catch(e){}
+  if(!s){toast('⚠️ Cloud copy looked damaged — kept this device\'s data');return}
+  SYNC.applying=true;S=s;save();lsSet('mt.upd',String(r.updated||Date.now()));SYNC.applying=false;render()}
+function schedulePush(){clearTimeout(SYNC.timer);SYNC.timer=setTimeout(pushNow,1500)}
+async function pushNow(){if(!SYNC.user||!SYNC.ref)return;clearTimeout(SYNC.timer);const data=JSON.stringify(S);
+  if(data.length>900000){SYNC.state='error';syncUI();toast('⚠️ Too much data to sync (photos?) — export a backup');return}
+  SYNC.state=navigator.onLine?'syncing':'offline';syncUI();
+  try{await SYNC.fb.fs.setDoc(SYNC.ref,{data,updated:localUpd()||Date.now(),dev:SYNC.dev,v:1});SYNC.state='on';SYNC.last=Date.now()}
+  catch(e){SYNC.state='error'}syncUI()}
+function syncLabel(){const st=SYNC.state;if(!SYNC.user)return st==='connecting'?'Connecting…':st==='error'?'Could not reach Google — try again':st==='offline'?'Offline — sign in when connected':'Off · data is only on this device';
+  return st==='syncing'?'Syncing…':st==='offline'?'Offline — will sync when back online':st==='error'?'Could not sync — will retry':`Synced ${SYNC.last?new Date(SYNC.last).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}`}
+function syncBox(){const u=SYNC.user;return u
+  ?`<div class="li"><div class="t">☁️ Cloud sync · on<small>${esc(u.email||'Google account')} · ${esc(syncLabel())}</small></div><button class="btn sm ghost" data-a="syncnow">Sync now</button></div><div class="li"><div class="t">Sign out<small>Your data stays on this device</small></div><button class="btn sm ghost" data-a="signout">Sign out</button></div>`
+  :`<div class="li"><div class="t">☁️ Cloud sync<small>${esc(syncLabel())}. Sign in to back up and use it on all your devices.</small></div><button class="btn sm" data-a="signin">Sign in with Google</button></div>`}
+function syncUI(){const b=$('#syncbox');if(b)patchHTML(b,syncBox())}
 function closeModalAnim(){const m=$('#modal');if(m.hidden)return;m.classList.add('closing');setTimeout(()=>{if(m.classList.contains('closing')){m.classList.remove('closing');closeModal()}},220)}
 function openModal(html){const m=$('#modal');m.classList.remove('closing');m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;const fo=()=>{const f=$('#modal input:not([type=hidden]):not([type=file]),#modal textarea');f&&f.focus({preventScroll:true})};if(isMobile()){const sh=m.firstElementChild;sh.addEventListener('animationend',fo,{once:true});setTimeout(fo,600)}else setTimeout(fo,60)}
 function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML='';modalDel=null}
@@ -995,14 +1039,20 @@ const A={
    if(o.age>120)return 'Age looks too high';if(o.height&&(o.height<50||o.height>250))return 'Height should be between 50 and 250 cm';if(o.weight&&(o.weight<20||o.weight>300))return 'Weight should be between 20 and 300 kg';if(o.target&&(o.target<20||o.target>300))return 'Target weight should be between 20 and 300 kg';
    o.name=o.name.slice(0,40);if(o.weight&&o.weight!==P.weight)S.health.weight[T()]=Math.round(o.weight*10)/10;Object.assign(P,o);setTimeout(()=>toast('Profile saved'),50)})},
  watersug:()=>{const s=waterSuggest();if(!s)return;S.health.goals.water=s;commit();toast(`💧 Water goal set to ${s} glasses`)},
- settings:()=>openModal(`<h2>Settings</h2>
+ signin:()=>{if(!navigator.onLine)return toast('Connect to the internet to sign in');
+   const go=f=>{const p=new f.au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});if(!SYNC.started)syncStart();
+     f.au.signInWithPopup(f.auth,p).catch(e=>{const c=(e&&e.code)||'';if(/popup-blocked|operation-not-supported/.test(c))f.au.signInWithRedirect(f.auth,p);else if(!/popup-closed|cancelled-popup/.test(c))toast('Sign-in failed: '+c)})};
+   if(SYNC.fb)go(SYNC.fb);else{toast('Loading sign-in…');fbLoad().then(go).catch(()=>toast('Could not reach Google — try again'))}},
+ signout:()=>{if(!SYNC.user||!confirm('Sign out of cloud sync? Your data stays on this device.'))return;syncDetach();lsSet('mt.signedin',null);lsSet('mt.linked',null);SYNC.fb.au.signOut(SYNC.fb.auth);toast('Signed out — data kept on this device')},
+ syncnow:()=>{if(!navigator.onLine)return toast('Offline — will sync when back online');pushNow().then(()=>toast(SYNC.state==='on'?'☁️ Synced':'Could not sync'))},
+ settings:()=>{if(navigator.onLine&&!SYNC.fb)fbLoad().catch(()=>{});openModal(`<h2>Settings</h2>
   <h3 style="margin-top:14px">Profile</h3><div class="li"><div class="av" style="width:46px;height:46px;--c:var(--accent)">${S.profile.img?`<img src="${esc(S.profile.img)}" alt="">`:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="var(--accent)"/><text x="30" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${esc((S.profile.name||'?').charAt(0).toUpperCase())}</text></svg>`}</div><div class="t">${esc(S.profile.name||'Add your name')}<small>${[S.profile.age&&S.profile.age+' yrs',S.profile.height&&S.profile.height+' cm',S.profile.weight&&S.profile.weight+' kg'].filter(Boolean).join(' · ')||'Age, height, weight & goals'}</small></div><button class="btn sm ghost" data-a="profile">Edit</button></div>
   <h3 style="margin-top:16px">Appearance</h3>
   <div class="li"><div class="t">Theme</div><div class="seg"><button class="${S.settings.theme!=='dark'?'on':''}" data-a="settheme" data-v="light">Light</button><button class="${S.settings.theme==='dark'?'on':''}" data-a="settheme" data-v="dark">Dark</button></div></div>
   <div style="padding:10px 0;border-bottom:1px dashed var(--line)"><div class="row"><span>Liquid glass intensity</span><span class="sp"></span><b id="giv">${glassName(S.settings.glass)}</b></div><input type="range" class="range" id="gi" min="0" max="100" step="5" value="${S.settings.glass}" aria-label="Glass intensity"><div class="row xs mute"><span>Solid</span><span class="sp"></span><span>Crystal</span></div></div>
   <div class="li"><label class="switch t" for="mo"><input type="checkbox" id="mo" ${S.settings.motion!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--accent)"> Smooth animations<small style="display:inline;margin-left:4px">(turn off to save battery)</small></label></div>
   <div class="li"><label class="switch t" for="pl"><input type="checkbox" id="pl" ${S.settings.plants!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--accent)"> Plant care<small style="display:inline;margin-left:4px">(Family page & reminders)</small></label></div>
-  <h3 style="margin-top:16px">Data</h3><p class="mute sm">Everything is stored only on this device. Nothing leaves it.</p><div class="list"><div class="li"><div class="t">Reminders<small>Browser notifications at event times</small></div><button class="btn sm ghost" data-a="notify">Enable</button></div><div class="li"><div class="t">Budgets & reading goal</div><button class="btn sm ghost" data-a="budget">Edit</button></div><div class="li"><div class="t">Export backup<small>Download all data as JSON</small></div><button class="btn sm ghost" data-a="export">Export</button></div><div class="li"><div class="t">Import backup</div><label class="btn sm ghost" style="display:inline-flex;align-items:center">Import<input type="file" accept="application/json" id="imp" hidden></label></div><div class="li"><div class="t">Reset to demo data<small>Replaces everything with fresh sample data for today</small></div><button class="btn sm ghost danger" data-a="reset">Reset</button></div></div><div class="mute xs" style="margin-top:10px">Shortcuts: <kbd>N</kbd> quick add · <kbd>Ctrl/⌘ K</kbd> search · <kbd>Esc</kbd> close</div>`),
+  <h3 style="margin-top:16px">Data</h3><p class="mute sm">${SYNC.user?'Saved on this device and synced to your Google account.':'Everything is stored only on this device. Nothing leaves it unless you turn on cloud sync.'}</p><div class="list" id="syncbox">${syncBox()}</div><div class="list"><div class="li"><div class="t">Reminders<small>Browser notifications at event times</small></div><button class="btn sm ghost" data-a="notify">Enable</button></div><div class="li"><div class="t">Budgets & reading goal</div><button class="btn sm ghost" data-a="budget">Edit</button></div><div class="li"><div class="t">Export backup<small>Download all data as JSON</small></div><button class="btn sm ghost" data-a="export">Export</button></div><div class="li"><div class="t">Import backup</div><label class="btn sm ghost" style="display:inline-flex;align-items:center">Import<input type="file" accept="application/json" id="imp" hidden></label></div><div class="li"><div class="t">Reset to demo data<small>Replaces everything with fresh sample data for today</small></div><button class="btn sm ghost danger" data-a="reset">Reset</button></div></div><div class="mute xs" style="margin-top:10px">Shortcuts: <kbd>N</kbd> quick add · <kbd>Ctrl/⌘ K</kbd> search · <kbd>Esc</kbd> close</div>`)},
  export:()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`my-tracker-backup-${T()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},
  reset:()=>{if(confirm('Replace ALL your data with demo data? Export a backup first if you want to keep it.')){S=seed();closeModal();commit();toast('Demo data restored')}},
 };
@@ -1071,7 +1121,10 @@ function minuteCheck(){const n=new Date(),m=n.getHours()*60+n.getMinutes(),t=T()
 setInterval(tick,1000);setInterval(minuteCheck,15000);
 
 /* ================= boot ================= */
-load();render();lastMin=new Date().getHours()*60+new Date().getMinutes();
+load();render();if(lsGet('mt.signedin')==='1'&&navigator.onLine)syncStart();
+window.addEventListener('online',()=>{if(lsGet('mt.signedin')!=='1')return;if(SYNC.user)pushNow();else syncStart()});
+window.addEventListener('offline',()=>{if(SYNC.user){SYNC.state='offline';syncUI()}});
+lastMin=new Date().getHours()*60+new Date().getMinutes();
 let lastY=0,ticking=false,hidden=false;window.addEventListener('scroll',()=>{if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;const y=window.scrollY;let h=hidden;if(y>lastY+6&&y>140)h=true;else if(y<lastY-6||y<140)h=false;if(h!==hidden){hidden=h;const f=$('.fab'),n=$('#bnav');f&&f.classList.toggle('hide',h);n&&n.classList.toggle('mini',h)}lastY=y})},{passive:true});
 let wasMobile=isMobile(),rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(isMobile()!==wasMobile){wasMobile=isMobile();if($('#modal').hidden)render()}},150)});
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(RENDER[p]&&p!==page){page=p;render()}});
