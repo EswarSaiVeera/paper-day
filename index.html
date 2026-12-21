@@ -9,7 +9,7 @@
 <title>My Tracker — Personal Planner</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Tracker">
@@ -30,7 +30,8 @@ main{flex:1;min-width:0;padding:14px 14px 120px;max-width:1200px;margin:0 auto}
 .side .logo{display:flex;align-items:center;gap:10px;padding:6px 10px 18px}
 .navb{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:14px;color:var(--mute);font-weight:500;text-align:left}
 .navb.on{background:var(--paper);color:var(--ink);box-shadow:var(--shadow)}
-.navb .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.navb svg{width:20px;height:20px;color:var(--c);flex:none}
+.bnav button.on svg{stroke-width:2.3}
 .bnav{position:fixed;bottom:0;left:0;right:0;background:var(--paper);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(0,0,0,.06);z-index:30}
 .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);padding:6px 0;min-height:48px}
 .bnav button.on{color:var(--ink);font-weight:600}
@@ -356,7 +357,7 @@ function seed(){
   ];
   const trips=[{id:uid(),place:'Goa',start:d(18),end:d(22),budget:30000,notes:'Beach shack in Palolem. Pack sunscreen!',color:'#f2bf5e',icon:'🏖️'},{id:uid(),place:'Rishikesh',start:d(64),end:d(67),budget:18000,notes:'Rafting + yoga retreat with Rohan.',color:'#6fbf8e',icon:'🏔️'}];
   const notes=[{id:uid(),date:t,text:'Gift idea for Priya: the pottery class she mentioned.'},{id:uid(),date:d(-2),text:'Ask the landlord about the balcony railing.'}];
-  return {v:1,items,habits,health:{water,steps,sleep,workouts,meals,goals:{water:8,steps:8000,sleep:7.5}},money:{exps,bills,jars,daily:1500,monthly:45000,saveGoal:20000},family,chores,shopping,plants,books,learning,readGoal:30,journal,goals,trips,notes,reviews:{},focus:{},closed:{},settings:{theme:'light',glass:60,motion:true},profile:{...PROFILE0}};
+  return {v:1,items,habits,health:{water,steps,sleep,workouts,meals,goals:{water:8,steps:8000,sleep:7.5}},money:{exps,bills,jars,daily:1500,monthly:45000,saveGoal:20000},family,chores,shopping,plants,books,learning,readGoal:30,journal,goals,trips,notes,reviews:{},focus:{},closed:{},settings:{theme:'light',glass:60,motion:true,plants:true},profile:{...PROFILE0}};
 }
 
 /* ================= state & storage ================= */
@@ -391,7 +392,7 @@ function sanitize(s){s=clean(s);if(!validState(s))return null;
   if(!s.journal||typeof s.journal!=='object')s.journal={};
   for(const[d,j]of Object.entries(s.journal)){if(!RX.date.test(d)||!j||typeof j!=='object'){delete s.journal[d];continue}j.mood=clamp(Math.round(+j.mood||0),0,5);if(!Array.isArray(j.good))j.good=['','','']}
   ['reviews','focus','closed'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});
-  const st=s.settings||{};s.settings={theme:st.theme==='dark'?'dark':'light',glass:isFinite(+st.glass)&&st.glass!==''&&st.glass!=null?clamp(Math.round(+st.glass),0,100):60,motion:st.motion!==false};
+  const st=s.settings||{};s.settings={theme:st.theme==='dark'?'dark':'light',glass:isFinite(+st.glass)&&st.glass!==''&&st.glass!=null?clamp(Math.round(+st.glass),0,100):60,motion:st.motion!==false,plants:st.plants!==false};
   const pr=(s.profile&&typeof s.profile==='object')?s.profile:{};s.profile={...PROFILE0,name:String(pr.name||'').slice(0,40),age:clamp(+pr.age||0,0,120),sex:['female','male','other'].includes(pr.sex)?pr.sex:'',height:clamp(+pr.height||0,0,250),weight:clamp(+pr.weight||0,0,300),target:clamp(+pr.target||0,0,300),activity:['low','moderate','high'].includes(pr.activity)?pr.activity:'moderate',img:pr.img||''};
   if(!s.health.weight||typeof s.health.weight!=='object'||Array.isArray(s.health.weight))s.health.weight={};
   for(const[d,v]of Object.entries(s.health.weight)){if(!RX.date.test(d)||!(+v>0&&+v<=300))delete s.health.weight[d];else s.health.weight[d]=+v}s.readGoal=Math.max(1,+s.readGoal||30);
@@ -426,25 +427,25 @@ function attention(){
   const t=T(),out=[];
   S.items.filter(i=>i.kind==='task'&&!i.done&&i.date<t).forEach(i=>out.push({ic:'⏰',c:cc(i.cat),text:i.title,sub:`Overdue · ${fmt(i.date)}`,btns:[['Move to today','movetoday',i.id],['Done','toggle',i.id]]}));
   S.money.bills.filter(b=>!b.paid&&b.due<=addDays(t,3)).forEach(b=>out.push({ic:'🧾',c:'var(--money)',text:`${b.name} · ${inr(b.amount)}`,sub:b.due<t?`Overdue since ${fmt(b.due)}`:`Due ${rel(b.due).toLowerCase()}`,btns:[['Mark paid','billpaid',b.id]]}));
-  S.plants.filter(p=>plantDue(p)<=t).forEach(p=>out.push({ic:'🪴',c:'var(--health)',text:`Water the ${p.name}`,sub:`Every ${p.every} days · last ${rel(p.last).toLowerCase()}`,btns:[['Watered','watered',p.id]]}));
+  if(S.settings.plants!==false)S.plants.filter(p=>plantDue(p)<=t).forEach(p=>out.push({ic:'🪴',c:'var(--health)',text:`Water the ${p.name}`,sub:`Every ${p.every} days · last ${rel(p.last).toLowerCase()}`,btns:[['Watered','watered',p.id]]}));
   S.family.filter(m=>m.touch&&diffDays(m.lastContact,t)>=m.touch).forEach(m=>out.push({ic:'📞',c:'var(--family)',text:`Check in with ${m.name}`,sub:`Last contact ${rel(m.lastContact).toLowerCase()}`,btns:[['Called','called',m.id]]}));
   S.family.forEach(m=>{const b=nextBirthday(m);if(b&&diffDays(t,b)<=7)out.push({ic:'🎂',c:'var(--family)',text:`${m.name}'s birthday`,sub:rel(b),btns:[['Open family','go','family']]})});
   return out}
 
 /* ================= pages ================= */
 const ICON={
-  today:'<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',
-  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  plans:'<path d="M3 20l6-11 4 6 3-4 5 9z"/><path d="M9 9V3l4 2-4 2"/>',
-  health:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-  money:'<rect x="2" y="6" width="20" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 6V4h12v2"/>',
-  family:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c0-2.5 1.5-5 4-5s4 2.5 4 5"/>',
-  library:'<path d="M4 4h5v16H4zM10 4h4v16h-4zM15 5l4-1 3 15-4 1z"/>',
-  journal:'<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  today:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor"/><circle cx="12" cy="14.5" r=".9" fill="currentColor"/>',
+  plans:'<path d="M3 19.5l6-10 3.5 5 2.5-3.5 6 8.5z"/><path d="M9 9.5V3.5l4 1.6-4 1.6"/>',
+  health:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/><path d="M7.5 12.5h2l1.5-2.5 2 4 1.5-1.5h2"/>',
+  money:'<rect x="3.5" y="7" width="17" height="12.5" rx="3.5"/><path d="M5.5 7l9-3.2a1.5 1.5 0 0 1 2 1.4V7"/><path d="M20.5 11H16.5a2.2 2.2 0 0 0 0 4.4h4"/><circle cx="16.6" cy="13.2" r=".8" fill="currentColor"/>',
+  family:'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.4"/><path d="M3 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M14.5 15c.6-.3 1.3-.5 2-.5 2.4 0 4.5 2 4.5 5"/>',
+  library:'<rect x="4" y="4" width="4.5" height="16" rx="1.5"/><rect x="10" y="4" width="4" height="16" rx="1.5"/><path d="M15.5 5.4l3.6-1 3 14.5-3.6 1z"/>',
+  journal:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   moon:'<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.6 2.4 2.8-.7.7 2.8 2.4 1.6-1.2 2.6 1.2 2.6-2.4 1.6-.7 2.8-2.8-.7L12 21.5l-1.6-2.4-2.8.7-.7-2.8-2.4-1.6L5.7 12 4.5 9.4l2.4-1.6.7-2.8 2.8.7z"/>',
-  more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+  more:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>'};
 const svgI=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 const PAGES=[['today','Today','#ef9466'],['calendar','Calendar','#7aa6d8'],['plans','Plans','#6fbf8e'],['health','Health','#6cc4c4'],['money','Money','#f2bf5e'],['family','Family','#ee9fb3'],['library','Library','#ac95dd'],['journal','Journal','#c9a27e']];
 let page=(location.hash.slice(1)||'today');if(!PAGES.some(p=>p[0]===page))page='today';
@@ -518,7 +519,7 @@ function pgToday(){
    <button class="oc" style="--c:var(--home)" data-a="go" data-p="plans"><span class="k">✈️ Next trip</span>${trip?`<span class="v">${esc(trip.place)}</span><span class="sm">${trip.start<=t?'Happening now!':`in ${diffDays(t,trip.start)} days · ${fmt(trip.start)}`}</span>`:'<span class="v">—</span><span class="sm mute">Plan one in Plans</span>'}</button>
   </div>
   <div class="grid g2">
-   <div class="card" style="grid-row:span 3"><h3>Timeline<span class="sp"></span><button class="link" ${nw('item',{kind:'event',time:fromMin(Math.min(23*60,Math.ceil((n.getHours()*60+n.getMinutes())/30)*30)),date:t})}>+ Add</button></h3>${busyHours(t)}<div class="mute xs" style="margin-bottom:8px">Drag a block up or down to reschedule · tap to edit</div>${timeline(t)}</div>
+   <div class="card" style="grid-row:span 3"><h3>Timeline<span class="sp"></span><button class="link" ${nw('item',{kind:'event',time:fromMin(Math.min(23*60,Math.ceil((n.getHours()*60+n.getMinutes())/30)*30)),date:t})}>+ Add</button></h3><div class="mute xs" style="margin-bottom:8px">Drag a block to reschedule (press and hold on touch) · tap to edit</div>${timeline(t)}</div>
    <div class="card"><h3>Top 3 priorities</h3><div class="list">${pri.map(i=>taskRow(i)).join('')||empty('Star ★ a task to make it a priority.')}</div></div>
    <div class="card"><h3>Remaining tasks<span class="sp"></span><span class="mute sm">${tasks.filter(i=>i.done).length}/${tasks.length} done</span></h3>
      <form class="inl" data-f="addtask" style="margin-bottom:6px"><input name="title" placeholder="Add a task for today…" aria-label="New task" maxlength="140"><button class="btn">Add</button></form>
@@ -529,7 +530,6 @@ function pgToday(){
    <div class="card"><h3>Focus timer<span class="sp"></span><span class="mute sm">${S.focus[t]||0} session${(S.focus[t]||0)===1?'':'s'} today</span></h3><div class="timer" id="timer">${pad(Math.floor(timer.left/60))}:${pad(timer.left%60)}</div><div class="row" style="justify-content:center;margin:6px 0">${[25,15,5].map(m=>`<button class="btn sm ${timer.total===m*60?'':'ghost'}" data-a="tpreset" data-m="${m}">${m}m</button>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn acc" data-a="tstart" id="tbtn">${timer.run?'Pause':'Start'}</button><button class="btn ghost" data-a="treset">Reset</button></div></div>
    <div class="card"><h3>Habits & streaks<span class="sp"></span><button class="link" ${nw('habit')}>+ Habit</button></h3>${habitsBlock(wk)}</div>
    <div class="card"><h3>How are you feeling?</h3>${moodPicker(t,j.mood)}<div style="margin-top:14px">${moodWeek()}</div></div>
-   <div class="card"><h3>Quick notes<span class="sp"></span><button class="link" data-a="go" data-p="journal">All notes</button></h3><form class="inl" data-f="addnote"><input name="text" placeholder="Jot something down…" maxlength="500" aria-label="New note"><button class="btn">Save</button></form><div class="list">${S.notes.slice(-3).reverse().map(x=>`<div class="li"><div class="t" ${ed('note',x.id)} style="cursor:pointer">${esc(x.text)}<small>${rel(x.date)}</small></div></div>`).join('')}</div></div>
   </div></div>`}
 function habitsBlock(days){return S.habits.length?S.habits.map(hb=>`<div class="hab" style="--c:var(--health)"><span>${esc(hb.icon)}</span><span class="n" ${ed('habit',hb.id)} style="cursor:pointer">${esc(hb.name)}${hb.auto?' <span class="xs mute">auto</span>':''}</span>${days.map(d=>{const a=habitAuto(hb,d)&&!hb.log[d];return `<button class="hd ${habitDone(hb,d)?'on':''} ${a?'auto':''}" data-a="habit" data-id="${hb.id}" data-d="${d}" title="${fmt(d)}${a?' (logged automatically)':''}">${DOW[parseD(d).getDay()][0]}</button>`}).join('')}<span class="xs" style="width:34px;text-align:right">🔥${streak(hb)}</span></div>`).join(''):empty('No habits yet.')}
 function moodPicker(d,cur){return `<div class="moods">${MOODS.slice(1).map((m,i)=>`<button class="${cur===i+1?'on':''}" style="--c:${m.c}" data-a="mood" data-v="${i+1}" data-d="${d}" title="${m.l}" aria-label="${m.l}">${m.e}</button>`).join('')}</div>`}
@@ -677,8 +677,7 @@ function pgFamily(){
    <div class="card"><h3>🛒 Shopping list<span class="sp"></span><span class="mute sm">${pend.length} to buy</span></h3><form class="inl" data-f="shop"><input name="name" placeholder="Add an item…" maxlength="80" aria-label="Shopping item"><button class="btn">Add</button></form><div class="list">${pend.map(s=>`<div class="li"><button class="chk" style="--c:var(--home)" data-a="shop" data-id="${s.id}" aria-label="Got it"></button><div class="t">${esc(s.name)}${s.src==='meal'?'<small>from meal plan</small>':''}</div><button class="mute" data-a="shopdel" data-id="${s.id}" aria-label="Remove">✕</button></div>`).join('')}${got.map(s=>`<div class="li done"><button class="chk on" style="--c:var(--home)" data-a="shop" data-id="${s.id}">✓</button><div class="t">${esc(s.name)}</div></div>`).join('')}</div>${got.length?'<button class="link" data-a="shopclear">Clear bought items</button>':''}</div>
    <div class="card"><h3>👨‍👩‍👦 Shared tasks<span class="sp"></span><button class="link" ${nw('item',{cat:'family'})}>+ Task</button></h3><div class="list">${shared.map(i=>taskRow(i,1)).join('')||empty('No upcoming family tasks.')}</div></div>
    <div class="card"><h3>🎂 Birthdays & dates</h3><div class="list">${bd.map(({m,d})=>`<div class="li">${avatar(m).replace('class="av"','class="av" style="width:34px;height:34px"')}<div class="t">${esc(m.name)}<small>${fmt(d)} · turns ${+d.slice(0,4)-+m.birthday.slice(0,4)}</small></div><span class="tag" style="--c:var(--family)">${rel(d)}</span></div>`).join('')}</div></div>
-   <div class="card"><h3>📞 Keep in touch</h3><div class="list">${S.family.filter(m=>m.touch).map(m=>{const dc=diffDays(m.lastContact,t);return `<div class="li"><div class="t">${esc(m.name)}<small>Every ${m.touch} day${m.touch===1?'':'s'}</small></div>${prog(Math.min(100,dc/m.touch*100),dc>=m.touch?'#d4544a':'var(--family)').replace('class="bar-p"','class="bar-p" style="width:60px;--c:'+(dc>=m.touch?'#d4544a':'var(--family)')+'"')}<button class="btn sm ghost" data-a="called" data-id="${m.id}">✓</button></div>`}).join('')}</div></div>
-   <div class="card"><h3>🪴 Plant care<span class="sp"></span><button class="link" ${nw('plant')}>+ Plant</button></h3><div class="list">${S.plants.map(p=>{const due=plantDue(p),n=diffDays(t,due);return `<div class="li"><span style="font-size:22px">🪴</span><div class="t" ${ed('plant',p.id)} style="cursor:pointer">${esc(p.name)}<small class="${n<=0?'danger':''}">${n<=0?'Needs water now':`Water in ${n} day${n===1?'':'s'}`} · every ${p.every}d</small></div><button class="btn sm ghost" data-a="watered" data-id="${p.id}">💧 Watered</button></div>`}).join('')||empty('No plants.')}</div></div>
+   ${S.settings.plants===false?'':`<div class="card"><h3>🪴 Plant care<span class="sp"></span><button class="link" ${nw('plant')}>+ Plant</button></h3><div class="list">${S.plants.map(p=>{const due=plantDue(p),n=diffDays(t,due);return `<div class="li"><span style="font-size:22px">🪴</span><div class="t" ${ed('plant',p.id)} style="cursor:pointer">${esc(p.name)}<small class="${n<=0?'danger':''}">${n<=0?'Needs water now':`Water in ${n} day${n===1?'':'s'}`} · every ${p.every}d</small></div><button class="btn sm ghost" data-a="watered" data-id="${p.id}">💧 Watered</button></div>`}).join('')||empty('No plants.')}</div></div>`}
   </div></div>`}
 
 /* ---------- LIBRARY ---------- */
@@ -734,7 +733,7 @@ function enterAnim(){const m=$('#main');m.classList.remove('enter');void m.offse
 function render(){
   document.documentElement.dataset.theme=S.settings.theme;applyLook();
   $('meta[name=theme-color]').content=S.settings.theme==='dark'?'#1c1a21':'#f7f1e6';
-  $('#side').innerHTML=`<div class="logo"><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#9fd0ee"/><circle cx="23" cy="12" r="5" fill="#ffd977"/><path d="M0 26 Q10 16 20 24 T34 22 V34H0Z" fill="#6fb08a"/></svg><b class="serif" style="font-size:19px">My Tracker</b></div>`+PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" data-a="go" data-p="${k}" style="--c:${c}"><span class="dot"></span>${l}</button>`).join('')+`<span class="sp"></span><button class="navb" data-a="cmd">${svgI('search')} Search <kbd style="margin-left:auto">Ctrl K</kbd></button><button class="navb" data-a="settings">⚙️ Settings</button>`;
+  $('#side').innerHTML=`<div class="logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6aa8c"/><stop offset="1" stop-color="#a08cde"/></linearGradient></defs><rect width="34" height="34" rx="10" fill="url(#lg)"/><circle cx="17" cy="17" r="10" fill="#fff" fill-opacity=".28" stroke="#fff" stroke-opacity=".6"/><path d="M17 9.8a7.2 7.2 0 1 1-7.2 7.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M14 17.3l2.2 2.2 4.2-4.7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="serif" style="font-size:19px">My Tracker</b></div>`+PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" data-a="go" data-p="${k}" style="--c:${c}">${svgI(k)}${l}</button>`).join('')+`<span class="sp"></span><button class="navb" data-a="cmd">${svgI('search')} Search <kbd style="margin-left:auto">Ctrl K</kbd></button><button class="navb" data-a="settings">⚙️ Settings</button>`;
   renderNav();
   const sy=window.scrollY;$('#main').innerHTML=RENDER[page]();window.scrollTo(0,sy);
   attachDrags();
@@ -769,6 +768,7 @@ document.addEventListener('change',e=>{const el=e.target;
     const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,320/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.82);$(`#mf [name="${el.dataset.img}"]`).value=u;const pv=$('#pv_'+el.dataset.img);pv.src=u;pv.style.display='block'};im.onerror=()=>toast('Could not read that image');im.src=r.result};r.readAsDataURL(f);return}
   if(el.dataset.j){const d=UI.jDate,j=S.journal[d]=S.journal[d]||{mood:0,text:'',good:['','',''],reflection:''};j.good=j.good||['','',''];const k=el.dataset.j;if(k.startsWith('good'))j.good[+k.slice(4)]=el.value.trim();else j[k]=el.value.trim();save();toast('Journal saved');return}
   if(el.id==='gi'){save();return}
+  if(el.id==='pl'){S.settings.plants=el.checked;save();render();toast(el.checked?'🪴 Plant care shown':'Plant care hidden');return}
   if(el.id==='mo'){S.settings.motion=el.checked;save();applyLook();return}
   if('jgo' in el.dataset){const v=el.value;if(/^\d{4}-\d\d-\d\d$/.test(v)&&v<=T()){UI.jDate=v;render();window.scrollTo({top:0,behavior:'smooth'})}else toast('Pick a day up to today');return}
   if(el.dataset.rv){S.reviews[el.dataset.rv]=el.value.trim();save();toast('Weekly review saved')}});
@@ -915,7 +915,7 @@ function openClose(){const t=T(),ti=todayItems().filter(i=>i.kind==='task'),dn=t
 
 /* ================= actions ================= */
 const A={
- go:el=>go(el.dataset.p),more:()=>openModal(`<h2 style="margin-bottom:12px">All pages</h2><div class="grid" style="grid-template-columns:1fr 1fr">${PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" style="--c:${c};background:var(--bg)" data-a="go" data-p="${k}"><span class="dot"></span>${l}</button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn ghost" data-a="cmd">🔍 Search</button><button class="btn ghost" data-a="settings">⚙️ Settings</button></div>`),
+ go:el=>go(el.dataset.p),more:()=>openModal(`<h2 style="margin-bottom:12px">All pages</h2><div class="grid" style="grid-template-columns:1fr 1fr">${PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" style="--c:${c};background:var(--bg)" data-a="go" data-p="${k}">${svgI(k)}${l}</button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn ghost" data-a="cmd">🔍 Search</button><button class="btn ghost" data-a="settings">⚙️ Settings</button></div>`),
  close:closeModalAnim,quick:()=>openQuick(),cmd:()=>openCmd(),closeday:openClose,
  theme:()=>{S.settings.theme=S.settings.theme==='dark'?'light':'dark';commit()},
  settheme:el=>{S.settings.theme=el.dataset.v;save();render();$$('#modal .seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===el.dataset.v))},
@@ -971,6 +971,7 @@ const A={
   <div class="li"><div class="t">Theme</div><div class="seg"><button class="${S.settings.theme!=='dark'?'on':''}" data-a="settheme" data-v="light">Light</button><button class="${S.settings.theme==='dark'?'on':''}" data-a="settheme" data-v="dark">Dark</button></div></div>
   <div style="padding:10px 0;border-bottom:1px dashed var(--line)"><div class="row"><span>Liquid glass intensity</span><span class="sp"></span><b id="giv">${glassName(S.settings.glass)}</b></div><input type="range" class="range" id="gi" min="0" max="100" step="5" value="${S.settings.glass}" aria-label="Glass intensity"><div class="row xs mute"><span>Solid</span><span class="sp"></span><span>Crystal</span></div></div>
   <div class="li"><label class="switch t" for="mo"><input type="checkbox" id="mo" ${S.settings.motion!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--accent)"> Smooth animations<small style="display:inline;margin-left:4px">(turn off to save battery)</small></label></div>
+  <div class="li"><label class="switch t" for="pl"><input type="checkbox" id="pl" ${S.settings.plants!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--accent)"> Plant care<small style="display:inline;margin-left:4px">(Family page & reminders)</small></label></div>
   <h3 style="margin-top:16px">Data</h3><p class="mute sm">Everything is stored only on this device. Nothing leaves it.</p><div class="list"><div class="li"><div class="t">Reminders<small>Browser notifications at event times</small></div><button class="btn sm ghost" data-a="notify">Enable</button></div><div class="li"><div class="t">Budgets & reading goal</div><button class="btn sm ghost" data-a="budget">Edit</button></div><div class="li"><div class="t">Export backup<small>Download all data as JSON</small></div><button class="btn sm ghost" data-a="export">Export</button></div><div class="li"><div class="t">Import backup</div><label class="btn sm ghost" style="display:inline-flex;align-items:center">Import<input type="file" accept="application/json" id="imp" hidden></label></div><div class="li"><div class="t">Reset to demo data<small>Replaces everything with fresh sample data for today</small></div><button class="btn sm ghost danger" data-a="reset">Reset</button></div></div><div class="mute xs" style="margin-top:10px">Shortcuts: <kbd>N</kbd> quick add · <kbd>Ctrl/⌘ K</kbd> search · <kbd>Esc</kbd> close</div>`),
  export:()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`my-tracker-backup-${T()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},
  reset:()=>{if(confirm('Replace ALL your data with demo data? Export a backup first if you want to keep it.')){S=seed();closeModal();commit();toast('Demo data restored')}},

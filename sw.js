@@ -1,7 +1,7 @@
 // My Tracker service worker: caches the app so it opens with no connection.
 // Bump VERSION whenever index.html changes so phones pick up the update.
-const VERSION = 'mytracker-v3';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const VERSION = 'mytracker-v4';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)));
