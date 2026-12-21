@@ -230,8 +230,10 @@ main{padding-bottom:140px}
 @keyframes toastIn{from{opacity:0;transform:translateY(16px) scale(.9)}}
 #toasts{bottom:calc(160px + env(safe-area-inset-bottom))}
 /* page entrance (only when switching pages, not on every update) */
-@media (max-width:699px){.sheet{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--paper) 96%,transparent);animation-duration:.36s;will-change:transform}.modal{animation-duration:.2s}}
+@media (max-width:699px){.modal{will-change:opacity}.sheet{contain:layout paint;-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--paper) 96%,transparent);animation-duration:.36s;will-change:transform}.modal{animation-duration:.2s}}
 @media (max-width:699px){.bnav{-webkit-backdrop-filter:blur(min(var(--nav-blur),18px)) saturate(1.6);backdrop-filter:blur(min(var(--nav-blur),18px)) saturate(1.6)}}
+@keyframes riseBack{from{opacity:0;transform:translateX(-18px)}}
+#main.enter.back .page>*:nth-child(-n+6),#main.enter.back .grid>*:nth-child(-n+6),#main.enter.back .ov>*:nth-child(-n+6){animation-name:riseBack}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 #main.enter .page>*:nth-child(-n+6),#main.enter .grid>*:nth-child(-n+6),#main.enter .ov>*:nth-child(-n+6){animation:rise .32s var(--ease) both}
 #main.enter .page>*:nth-child(2){animation-delay:.05s}#main.enter .page>*:nth-child(3){animation-delay:.1s}#main.enter .page>*:nth-child(4){animation-delay:.15s}#main.enter .page>*:nth-child(n+5){animation-delay:.2s}
@@ -420,7 +422,7 @@ function sanitize(s){s=clean(s);if(!validState(s))return null;
 function load(){let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=raw&&sanitize(raw);if(!S){S=seed();save()}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Could not save — storage is full or blocked')}
   if(!SYNC.applying){lsSet('mt.upd',String(Date.now()));if(SYNC.user)schedulePush()}}
-function commit(){commits++;save();render()}
+function commit(){commits++;save();const m=$('#modal');if(m&&m.classList.contains('closing')){clearTimeout(commit.t);commit.t=setTimeout(render,240)}else render()}
 
 /* ================= derived data (single source of truth) ================= */
 const pagesOn=d=>sum(S.books.map(b=>b.log[d]||0));
@@ -749,7 +751,7 @@ function renderNav(){const nav=$('#bnav');
   $$('#bnav button').forEach((b,i)=>{if(i===idx)b.classList.add('on');else b.classList.remove('on')});
   nav.querySelector('.ind').style.transform=`translateX(${idx*100}%)`;
   nav.querySelector('[data-k=more] span').textContent=NAV.includes(page)?'More':PAGES.find(p=>p[0]===page)[1]}
-function enterAnim(){const m=$('#main');m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');clearTimeout(enterAnim.t);enterAnim.t=setTimeout(()=>m.classList.remove('enter'),1000)}
+function enterAnim(back){const m=$('#main');m.classList.remove('enter','back');void m.offsetWidth;m.classList.add('enter');if(back)m.classList.add('back');clearTimeout(enterAnim.t);enterAnim.t=setTimeout(()=>m.classList.remove('enter'),1000)}
 /* Update the page in place: only nodes that changed are touched, so nothing flickers,
    scroll position stays, and transitions (progress bars, toggles) animate smoothly. */
 function morph(a,b){
@@ -776,7 +778,13 @@ function render(){
   if(m.firstElementChild&&m.firstElementChild.dataset.pg===page)morph(m.firstElementChild,nx);else m.replaceChildren(nx);
   attachDrags();
 }
-function go(p){if(!RENDER[p])return;const same=p===page;page=p;history.replaceState(null,'','#'+p);closeModal();window.scrollTo({top:0,behavior:same?'smooth':'instant'});render();if(!same)enterAnim()}
+let navSkip=false,navAfter=null;const hst=()=>history.state||{};const afterNav=f=>{if(navSkip)navAfter=f;else f()};
+function showPage(p,back){if(!RENDER[p])p='today';const same=p===page;page=p;window.scrollTo({top:0,behavior:same?'smooth':'instant'});render();if(!same)enterAnim(back)}
+function go(p){if(!RENDER[p])return;if(navSkip){navAfter=()=>go(p);return}if(p===page){closeModal();window.scrollTo({top:0,behavior:'smooth'});return}
+  const st=hst(),d=st.d||0;
+  if(p==='today'&&d>0){if(!$('#modal').hidden){$('#modal').hidden=true;$('#modal').innerHTML='';modalDel=null}history.go(-d);return}
+  if(st.modal)history.replaceState({p,d},'','#'+p);else history.pushState({p,d:d+1},'','#'+p);
+  closeModal();showPage(p)}
 
 /* ================= modal / toast / forms ================= */
 let modalDel=null;
@@ -817,8 +825,8 @@ function syncBox(){const u=SYNC.user;return u
   :`<div class="li"><div class="t">☁️ Cloud sync<small>${esc(syncLabel())}. Sign in to back up and use it on all your devices.</small></div><button class="btn sm" data-a="signin">Sign in with Google</button></div>`}
 function syncUI(){const b=$('#syncbox');if(b)patchHTML(b,syncBox())}
 function closeModalAnim(){const m=$('#modal');if(m.hidden)return;m.classList.add('closing');setTimeout(()=>{if(m.classList.contains('closing')){m.classList.remove('closing');closeModal()}},220)}
-function openModal(html){const m=$('#modal');m.classList.remove('closing');m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;const fo=()=>{const f=$('#modal input:not([type=hidden]):not([type=file]),#modal textarea');f&&f.focus({preventScroll:true})};if(isMobile()){const sh=m.firstElementChild;sh.addEventListener('animationend',fo,{once:true});setTimeout(fo,600)}else setTimeout(fo,60)}
-function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML='';modalDel=null}
+function openModal(html){const m=$('#modal');afterNav(()=>{if(!hst().modal){const st=hst();history.pushState({p:st.p||page,d:(st.d||0)+1,modal:1},'',location.hash)}});m.classList.remove('closing');m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;const fo=()=>{const f=$('#modal input:not([type=hidden]):not([type=file]),#modal textarea');f&&f.focus({preventScroll:true})};if(isMobile()){if($('#modal [data-af]')){const sh=m.firstElementChild;let done=false;const f1=()=>{if(!done){done=true;fo()}};sh.addEventListener('animationend',f1,{once:true});setTimeout(f1,600)}}else setTimeout(fo,60)}
+function closeModal(){const m=$('#modal');m.hidden=true;m.innerHTML='';modalDel=null;if(hst().modal){navSkip=true;history.back()}}
 $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModalAnim()});
 function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;$('#toasts').append(el);setTimeout(()=>el.remove(),2600)}
 function field(f,v){const id='f_'+f.k,w=f.full||['textarea','image'].includes(f.t)||f.t==='check'?'full':'';
@@ -836,7 +844,7 @@ function form(title,fields,vals,onSave,onDelete){
       if(f.t==='number'){v=v===''?0:Number(v);if(!isFinite(v)||(f.min!=null&&v<f.min)){toast(`${f.l} must be a number${f.min!=null?' ≥ '+f.min:''}`);el.focus();return}}
       if(f.t==='date'&&v&&!/^\d{4}-\d\d-\d\d$/.test(v)){toast(`${f.l} is not a valid date`);return}
       o[f.k]=v}
-    const err=onSave(o);if(typeof err==='string'){toast(err);return}closeModal();commit()}}
+    const err=onSave(o);if(typeof err==='string'){toast(err);return}closeModalAnim();commit()}}
 document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.img){const f=el.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('Please choose an image file');return}
     const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,320/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.82);$(`#mf [name="${el.dataset.img}"]`).value=u;const pv=$('#pv_'+el.dataset.img);pv.src=u;pv.style.display='block'};im.onerror=()=>toast('Could not read that image');im.src=r.result};r.readAsDataURL(f);return}
@@ -942,7 +950,7 @@ function parseQuick(txt){
   return{kind,title:title||raw,date,time,dur,cat,amount}}
 const QF=[{k:'kind',l:'Type',t:'select',o:[['task','Task'],['event','Event'],['bill','Bill / payment'],['expense','Expense'],['shop','Shopping item'],['note','Note']]},{k:'cat',l:'Category',t:'select',o:catOpts},{k:'title',l:'Title',req:1,full:1},{k:'date',l:'Date',t:'date'},{k:'time',l:'Time',t:'time'},{k:'dur',l:'Duration (min)',t:'number',min:0},{k:'amount',l:'Amount (₹)',t:'number',min:0}];
 function openQuick(prefill=''){
-  openModal(`<h2>Quick add</h2><p class="mute sm" style="margin:4px 0 10px">Type naturally — e.g. “Pay electricity bill tomorrow ₹1850”, “Read 20 pages tonight”, “Walk for 30 minutes at 6 PM”, “Spent ₹250 on lunch”, “Buy milk”.</p><input id="qa" value="${esc(prefill)}" placeholder="What's on your mind?" autocomplete="off" aria-label="Quick add text"><div class="mute xs" style="margin:12px 0 6px">I understood this — edit anything before saving:</div><form id="qf"><div class="fgrid" id="qp"></div><div class="row"><span class="sp"></span><button type="button" class="btn ghost" data-a="close">Cancel</button><button class="btn acc">Add it</button></div></form>`);
+  openModal(`<h2>Quick add</h2><p class="mute sm" style="margin:4px 0 10px">Type naturally — e.g. “Pay electricity bill tomorrow ₹1850”, “Read 20 pages tonight”, “Walk for 30 minutes at 6 PM”, “Spent ₹250 on lunch”, “Buy milk”.</p><input id="qa" data-af value="${esc(prefill)}" placeholder="What's on your mind?" autocomplete="off" aria-label="Quick add text"><div class="mute xs" style="margin:12px 0 6px">I understood this — edit anything before saving:</div><form id="qf"><div class="fgrid" id="qp"></div><div class="row"><span class="sp"></span><button type="button" class="btn ghost" data-a="close">Cancel</button><button class="btn acc">Add it</button></div></form>`);
   const fill=()=>{const p=parseQuick($('#qa').value);$('#qp').innerHTML=QF.map(f=>field(f,p[f.k])).join('')};fill();$('#qa').addEventListener('input',fill);
   $('#qa').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#qf').requestSubmit()}});
   $('#qf').onsubmit=e=>{e.preventDefault();const g=k=>$(`#qf [name="${k}"]`).value.trim(),o={kind:g('kind'),cat:g('cat'),title:g('title'),date:g('date')||T(),time:g('time'),dur:+g('dur')||0,amount:+g('amount')||0};
@@ -952,7 +960,7 @@ function openQuick(prefill=''){
     else if(o.kind==='expense'){if(!(o.amount>0)){toast('Add an amount for the expense');return}const lc=o.title.toLowerCase(),c=/lunch|dinner|coffee|food|tea|snack|breakfast/.test(lc)?'Food':/grocer|vegetable|milk/.test(lc)?'Groceries':/cab|auto|uber|ola|petrol|bus|metro|train/.test(lc)?'Transport':/movie|game|party/.test(lc)?'Fun':/medicine|doctor|pharmacy/.test(lc)?'Health':'Other';S.money.exps.push({id:uid(),type:'expense',date:o.date,cat:c,note:o.title,amount:o.amount})}
     else if(o.kind==='shop')S.shopping.push({id:uid(),name:o.title,done:false,src:'manual'});
     else S.notes.push({id:uid(),date:o.date,text:o.title});
-    closeModal();commit();toast(`Added ${({task:'task',event:'event',bill:'bill',expense:'expense',shop:'to shopping list',note:'note'})[o.kind]}: ${o.title}${o.kind==='task'||o.kind==='event'?' · '+rel(o.date)+(o.time?' '+t12(o.time):''):''}`)}}
+    closeModalAnim();commit();toast(`Added ${({task:'task',event:'event',bill:'bill',expense:'expense',shop:'to shopping list',note:'note'})[o.kind]}: ${o.title}${o.kind==='task'||o.kind==='event'?' · '+rel(o.date)+(o.time?' '+t12(o.time):''):''}`)}}
 
 /* ================= command bar ================= */
 function cmdItems(){const out=[];PAGES.forEach(([k,l])=>out.push({g:'Page',l:`Go to ${l}`,f:()=>go(k)}));
@@ -995,7 +1003,7 @@ const A={
  settheme:el=>{S.settings.theme=el.dataset.v;save();render();$$('#modal .seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===el.dataset.v))},
  edit:el=>openEditor(el.dataset.e,el.dataset.id),
  new:el=>openEditor(el.dataset.e,null,el.dataset.def?JSON.parse(el.dataset.def):{}),
- fdel:()=>{if(modalDel&&confirm('Delete this item? This cannot be undone.')){modalDel();closeModal();commit();toast('Deleted')}},
+ fdel:()=>{if(modalDel&&confirm('Delete this item? This cannot be undone.')){modalDel();closeModalAnim();commit();toast('Deleted')}},
  imgclear:el=>{$(`#mf [name="${el.dataset.k}"]`).value='';const pv=$('#pv_'+el.dataset.k);pv.style.display='none';el.remove()},
  toggle:el=>{const i=S.items.find(x=>x.id===el.dataset.id);if(!i)return;i.done=!i.done;commit();if(i.done)toast('✓ '+i.title)},
  star:el=>{const i=S.items.find(x=>x.id===el.dataset.id);if(!i)return;const n=todayItems().filter(x=>x.priority&&!x.done&&x!==i).length;if(!i.priority&&n>=3&&i.date===T()){toast('You already have 3 priorities today — finish or unstar one first');return}i.priority=!i.priority;commit()},
@@ -1033,7 +1041,7 @@ const A={
  delnote:el=>{if(confirm('Delete this note?')){S.notes=S.notes.filter(n=>n.id!==el.dataset.id);commit()}},
  doclose:()=>{const t=T(),j=S.journal[t]=S.journal[t]||{mood:0,text:'',good:['','',''],reflection:''};j.reflection=$('#cr').value.trim();let n=0;
    if($('#cf')?.checked){todayItems().filter(i=>i.kind==='task'&&!i.done).forEach(i=>{i.date=addDays(t,1);n++})}
-   S.closed[t]=true;closeModal();commit();toast(`🌙 Day closed${n?` · ${n} task${n>1?'s':''} moved to tomorrow`:''}. Rest well.`)},
+   S.closed[t]=true;closeModalAnim();commit();toast(`🌙 Day closed${n?` · ${n} task${n>1?'s':''} moved to tomorrow`:''}. Rest well.`)},
  notify:async()=>{if(!('Notification' in window))return toast('This browser does not support notifications — in-app reminders still work');const p=await Notification.requestPermission();toast(p==='granted'?'🔔 Reminders on — you will be notified at event times while this page is open':'Notifications blocked — in-app reminders will still appear')},
  profile:()=>{const P=S.profile;form('Your profile',[{k:'name',l:'Name',full:1},{k:'age',l:'Age',t:'number',min:0},{k:'sex',l:'Sex',t:'select',o:[['','Prefer not to say'],['female','Female'],['male','Male'],['other','Other']]},{k:'height',l:'Height (cm)',t:'number',min:0},{k:'weight',l:'Weight (kg)',t:'number',min:0},{k:'target',l:'Target weight (kg)',t:'number',min:0},{k:'activity',l:'Activity level',t:'select',o:[['low','Mostly sitting'],['moderate','Moderately active'],['high','Very active']]},{k:'img',l:'Profile photo',t:'image'}],P,o=>{
    if(o.age>120)return 'Age looks too high';if(o.height&&(o.height<50||o.height>250))return 'Height should be between 50 and 250 cm';if(o.weight&&(o.weight<20||o.weight>300))return 'Weight should be between 20 and 300 kg';if(o.target&&(o.target<20||o.target>300))return 'Target weight should be between 20 and 300 kg';
@@ -1121,13 +1129,17 @@ function minuteCheck(){const n=new Date(),m=n.getHours()*60+n.getMinutes(),t=T()
 setInterval(tick,1000);setInterval(minuteCheck,15000);
 
 /* ================= boot ================= */
+history.replaceState({p:'today',d:0},'','#today');if(page!=='today')history.pushState({p:page,d:1},'','#'+page);
 load();render();if(lsGet('mt.signedin')==='1'&&navigator.onLine)syncStart();
 window.addEventListener('online',()=>{if(lsGet('mt.signedin')!=='1')return;if(SYNC.user)pushNow();else syncStart()});
 window.addEventListener('offline',()=>{if(SYNC.user){SYNC.state='offline';syncUI()}});
 lastMin=new Date().getHours()*60+new Date().getMinutes();
 let lastY=0,ticking=false,hidden=false;window.addEventListener('scroll',()=>{if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;const y=window.scrollY;let h=hidden;if(y>lastY+6&&y>140)h=true;else if(y<lastY-6||y<140)h=false;if(h!==hidden){hidden=h;const f=$('.fab'),n=$('#bnav');f&&f.classList.toggle('hide',h);n&&n.classList.toggle('mini',h)}lastY=y})},{passive:true});
 let wasMobile=isMobile(),rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(isMobile()!==wasMobile){wasMobile=isMobile();if($('#modal').hidden)render()}},150)});
-window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(RENDER[p]&&p!==page){page=p;render()}});
+window.addEventListener('popstate',e=>{if(navSkip){navSkip=false;if(navAfter){const f=navAfter;navAfter=null;f()}return}const st=e.state||{};
+  if(!$('#modal').hidden){if(!st.modal)closeModalAnim();return}
+  if(st.modal){history.back();return}
+  showPage(st.p||'today',true)});
 window.addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
 /* offline support: only when served over http(s); opening from disk still works without it */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('✨ Update downloaded — reopen the app to use it')})})}).catch(()=>{})})}
