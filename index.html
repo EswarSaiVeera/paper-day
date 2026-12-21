@@ -182,7 +182,52 @@ button:active{transform:scale(.96)}
 .legend-l{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .legend-l button{display:flex;align-items:center;gap:10px;text-align:left;padding:4px 0}
 .num{width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
-.page{animation:fade .3s ease}@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+/* ===== Liquid glass (values are set from the intensity setting in applyLook) ===== */
+:root{--glass-bg:rgba(255,253,248,.7);--sheet-bg:rgba(255,253,248,.85);--nav-bg:rgba(255,253,248,.62);--glass-blur:17px;--nav-blur:24px;--glass-sat:1.5;--glass-border:rgba(255,255,255,.54);--glass-hi:rgba(255,255,255,.64);--blob-o:.7;--spring:cubic-bezier(.34,1.56,.64,1);--ios:cubic-bezier(.32,.72,0,1);--ease:cubic-bezier(.2,.8,.2,1)}
+html{background:var(--bg)}body{background:transparent}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;opacity:var(--blob-o);
+  background:radial-gradient(38% 30% at 12% 8%,#ffd3bf 0,transparent 70%),radial-gradient(34% 28% at 92% 18%,#c9e3f7 0,transparent 70%),radial-gradient(40% 32% at 85% 88%,#cfeed7 0,transparent 70%),radial-gradient(36% 32% at 8% 78%,#e4d8fb 0,transparent 70%),radial-gradient(30% 26% at 50% 50%,#fff0c9 0,transparent 70%)}
+[data-theme=dark] body::before{background:radial-gradient(38% 30% at 12% 8%,#5a3a40 0,transparent 70%),radial-gradient(34% 28% at 92% 18%,#2d4564 0,transparent 70%),radial-gradient(40% 32% at 85% 88%,#2b4a3d 0,transparent 70%),radial-gradient(36% 32% at 8% 78%,#43386a 0,transparent 70%)}
+.card,.ib,.side .navb.on{background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi)}
+.oc{background:color-mix(in srgb,var(--c) 26%,var(--glass-bg));-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi)}
+.post{background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--glass-blur));backdrop-filter:blur(var(--glass-blur))}
+.day,.ds,.mc:not(.sel){background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.mc{background:transparent!important}
+input[type=text],input[type=number],input[type=date],input[type=time],input:not([type]),select,textarea{background:color-mix(in srgb,var(--paper) 55%,transparent);border-color:var(--glass-border);transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent);outline:none}
+.empty{border-color:var(--glass-border)}
+/* floating glass tab bar */
+.bnav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border-radius:32px;background:var(--nav-bg);-webkit-backdrop-filter:blur(var(--nav-blur)) saturate(1.8);backdrop-filter:blur(var(--nav-blur)) saturate(1.8);border:1px solid var(--glass-border);box-shadow:0 12px 32px rgba(40,30,20,.18),inset 0 1px 0 var(--glass-hi),inset 0 -1px 1px rgba(255,255,255,.12);transition:transform .5s var(--spring),opacity .3s;max-width:520px;margin:0 auto}
+.bnav button{position:relative;z-index:1;min-height:54px;border-radius:26px;padding:4px 0;transition:color .3s var(--ease)}
+.bnav button span{transition:opacity .25s,max-height .3s var(--ease);max-height:16px;overflow:hidden}
+.bnav .ind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 5);border-radius:26px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 #fff,0 3px 12px rgba(0,0,0,.08);transition:transform .55s var(--spring);pointer-events:none}
+[data-theme=dark] .bnav .ind{background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.bnav button.on{color:var(--accent)}.bnav button.on svg{animation:pop .5s var(--spring)}
+.bnav.mini{transform:translateY(4px) scale(.9)}.bnav.mini button span{opacity:0;max-height:0}.bnav.mini button{min-height:44px}
+@keyframes pop{0%{transform:scale(.75)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+main{padding-bottom:140px}
+.fab{bottom:calc(92px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 60%),var(--accent);border:1px solid rgba(255,255,255,.45);box-shadow:0 10px 26px rgba(233,135,107,.45),inset 0 1px 0 rgba(255,255,255,.6)}
+@media(min-width:900px){.fab{bottom:28px}main{padding-bottom:40px}}
+/* glass sheets, toasts */
+.modal{background:rgba(30,25,20,.22);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fadeIn .25s ease;transition:opacity .22s}
+.sheet{background:var(--sheet-bg);-webkit-backdrop-filter:blur(calc(var(--glass-blur) + 8px)) saturate(var(--glass-sat));backdrop-filter:blur(calc(var(--glass-blur) + 8px)) saturate(var(--glass-sat));border:1px solid var(--glass-border);box-shadow:0 -10px 40px rgba(0,0,0,.15),inset 0 1px 0 var(--glass-hi);animation:sheetIn .5s var(--ios);transition:transform .22s ease}
+.sheet:before{content:"";display:block;width:40px;height:5px;border-radius:5px;background:color-mix(in srgb,var(--ink) 18%,transparent);margin:-8px auto 12px}
+@media(min-width:700px){.sheet{animation:popIn .4s var(--spring)}.sheet:before{display:none}}
+.modal.closing{opacity:0}.modal.closing .sheet{transform:translateY(60px)}
+@keyframes sheetIn{from{transform:translateY(100%)}}@keyframes popIn{from{opacity:0;transform:scale(.92)}}@keyframes fadeIn{from{opacity:0}}
+.toast{background:color-mix(in srgb,var(--ink) 82%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.15);animation:toastIn .45s var(--spring);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+@keyframes toastIn{from{opacity:0;transform:translateY(16px) scale(.9)}}
+#toasts{bottom:calc(160px + env(safe-area-inset-bottom))}
+/* page entrance (only when switching pages, not on every update) */
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.985)}}
+#main.enter .page>*,#main.enter .grid>*,#main.enter .ov>*{animation:rise .6s var(--ease) both}
+#main.enter .page>*:nth-child(2){animation-delay:.05s}#main.enter .page>*:nth-child(3){animation-delay:.1s}#main.enter .page>*:nth-child(4){animation-delay:.15s}#main.enter .page>*:nth-child(n+5){animation-delay:.2s}
+#main.enter .grid>*:nth-child(2),#main.enter .ov>*:nth-child(2){animation-delay:.08s}#main.enter .grid>*:nth-child(3),#main.enter .ov>*:nth-child(3){animation-delay:.12s}#main.enter .grid>*:nth-child(4),#main.enter .ov>*:nth-child(4){animation-delay:.16s}#main.enter .grid>*:nth-child(n+5),#main.enter .ov>*:nth-child(n+5){animation-delay:.2s}
+.chk.on{animation:pop .4s var(--spring)}
+.oc:active,.card button:active{transform:scale(.97)}
+.range{width:100%;accent-color:var(--accent)}
+.switch{display:flex;align-items:center;gap:10px}
+html.nomotion *,html.nomotion *:before{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -311,11 +356,12 @@ function seed(){
   ];
   const trips=[{id:uid(),place:'Goa',start:d(18),end:d(22),budget:30000,notes:'Beach shack in Palolem. Pack sunscreen!',color:'#f2bf5e',icon:'🏖️'},{id:uid(),place:'Rishikesh',start:d(64),end:d(67),budget:18000,notes:'Rafting + yoga retreat with Rohan.',color:'#6fbf8e',icon:'🏔️'}];
   const notes=[{id:uid(),date:t,text:'Gift idea for Priya: the pottery class she mentioned.'},{id:uid(),date:d(-2),text:'Ask the landlord about the balcony railing.'}];
-  return {v:1,items,habits,health:{water,steps,sleep,workouts,meals,goals:{water:8,steps:8000,sleep:7.5}},money:{exps,bills,jars,daily:1500,monthly:45000,saveGoal:20000},family,chores,shopping,plants,books,learning,readGoal:30,journal,goals,trips,notes,reviews:{},focus:{},closed:{},settings:{theme:'light'}};
+  return {v:1,items,habits,health:{water,steps,sleep,workouts,meals,goals:{water:8,steps:8000,sleep:7.5}},money:{exps,bills,jars,daily:1500,monthly:45000,saveGoal:20000},family,chores,shopping,plants,books,learning,readGoal:30,journal,goals,trips,notes,reviews:{},focus:{},closed:{},settings:{theme:'light',glass:60,motion:true},profile:{...PROFILE0}};
 }
 
 /* ================= state & storage ================= */
 const KEY='paperday.v1';let S;
+const PROFILE0={name:'',age:0,sex:'',height:0,weight:0,target:0,activity:'moderate',img:''};
 function validState(s){return s&&s.v===1&&Array.isArray(s.items)&&s.money&&s.health&&Array.isArray(s.books)}
 /* Security: every value from storage or an imported backup is cleaned before use, so a tampered file
    cannot inject markup/script through ids, colours, dates, images or prototype keys. */
@@ -345,7 +391,10 @@ function sanitize(s){s=clean(s);if(!validState(s))return null;
   if(!s.journal||typeof s.journal!=='object')s.journal={};
   for(const[d,j]of Object.entries(s.journal)){if(!RX.date.test(d)||!j||typeof j!=='object'){delete s.journal[d];continue}j.mood=clamp(Math.round(+j.mood||0),0,5);if(!Array.isArray(j.good))j.good=['','','']}
   ['reviews','focus','closed'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});
-  s.settings={theme:s.settings?.theme==='dark'?'dark':'light'};s.readGoal=Math.max(1,+s.readGoal||30);
+  const st=s.settings||{};s.settings={theme:st.theme==='dark'?'dark':'light',glass:isFinite(+st.glass)&&st.glass!==''&&st.glass!=null?clamp(Math.round(+st.glass),0,100):60,motion:st.motion!==false};
+  const pr=(s.profile&&typeof s.profile==='object')?s.profile:{};s.profile={...PROFILE0,name:String(pr.name||'').slice(0,40),age:clamp(+pr.age||0,0,120),sex:['female','male','other'].includes(pr.sex)?pr.sex:'',height:clamp(+pr.height||0,0,250),weight:clamp(+pr.weight||0,0,300),target:clamp(+pr.target||0,0,300),activity:['low','moderate','high'].includes(pr.activity)?pr.activity:'moderate',img:pr.img||''};
+  if(!s.health.weight||typeof s.health.weight!=='object'||Array.isArray(s.health.weight))s.health.weight={};
+  for(const[d,v]of Object.entries(s.health.weight)){if(!RX.date.test(d)||!(+v>0&&+v<=300))delete s.health.weight[d];else s.health.weight[d]=+v}s.readGoal=Math.max(1,+s.readGoal||30);
   s.money.daily=Math.max(1,+s.money.daily||1500);s.money.monthly=Math.max(1,+s.money.monthly||45000);s.money.saveGoal=Math.max(0,+s.money.saveGoal||0);
   return s}
 function load(){let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=raw&&sanitize(raw);if(!S){S=seed();save()}}
@@ -394,13 +443,14 @@ const ICON={
   journal:'<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   moon:'<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.6 2.4 2.8-.7.7 2.8 2.4 1.6-1.2 2.6 1.2 2.6-2.4 1.6-.7 2.8-2.8-.7L12 21.5l-1.6-2.4-2.8.7-.7-2.8-2.4-1.6L5.7 12 4.5 9.4l2.4-1.6.7-2.8 2.8.7z"/>',
   more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
 const svgI=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 const PAGES=[['today','Today','#ef9466'],['calendar','Calendar','#7aa6d8'],['plans','Plans','#6fbf8e'],['health','Health','#6cc4c4'],['money','Money','#f2bf5e'],['family','Family','#ee9fb3'],['library','Library','#ac95dd'],['journal','Journal','#c9a27e']];
 let page=(location.hash.slice(1)||'today');if(!PAGES.some(p=>p[0]===page))page='today';
 const UI={calView:'week',calRef:T(),calSel:T(),jDate:T()};
 
-function topbar(title,sub){return `<div class="top"><div style="flex:1;min-width:0"><h1>${title}</h1>${sub?`<div class="mute sm">${sub}</div>`:''}</div><button class="ib" data-a="cmd" title="Search (Ctrl+K)" aria-label="Search">${svgI('search')}</button><button class="ib" data-a="theme" title="Light / dark" aria-label="Toggle theme">${svgI('moon')}</button></div>`}
+function topbar(title,sub){return `<div class="top"><div style="flex:1;min-width:0"><h1>${title}</h1>${sub?`<div class="mute sm">${sub}</div>`:''}</div><button class="ib" data-a="cmd" title="Search (Ctrl+K)" aria-label="Search">${svgI('search')}</button><button class="ib" data-a="theme" title="Light / dark" aria-label="Toggle theme">${svgI('moon')}</button><button class="ib" data-a="settings" title="Settings" aria-label="Settings">${svgI('gear')}</button></div>`}
 const prog=(p,c)=>`<div class="bar-p" style="--c:${c||'var(--accent)'}"><i style="width:${clamp(p,0,100)}%"></i></div>`;
 const empty=t=>`<div class="empty">${t}</div>`;
 function bars(vals,labels,{h=110,color='var(--accent)',colors,fmt:f=v=>v}={}){const max=Math.max(1,...vals);return `<div class="bars" style="height:${h}px">${vals.map((v,i)=>`<div class="bar" title="${esc(labels[i])}: ${esc(f(v))}"><span style="height:calc(${v/max} * (100% - 20px));background:${colors?colors[i]:color}"></span><em>${esc(labels[i])}</em></div>`).join('')}</div>`}
@@ -459,7 +509,7 @@ function pgToday(){
   const att=attention();const j=S.journal[t]||{};
   const wk=last(7);
   return `<div class="page">
-  <section class="hero">${landscape(h)}<div class="hero-in"><div class="panel"><div class="mute sm">${fmtLong(t)}</div><h1>${greet}</h1><p style="margin:6px 0 10px">${left} task${left===1?'':'s'} left · ${evs} upcoming event${evs===1?'':'s'} · ${att.length} need${att.length===1?'s':''} attention</p><div class="row"><button class="btn acc" data-a="quick">+ Quick add <kbd style="color:#fff;border-color:#fff8">N</kbd></button><button class="btn ghost" data-a="closeday">${S.closed[t]?'Day closed ✓':'Close the day'}</button></div></div><div class="panel">${dial()}</div></div></section>
+  <section class="hero">${landscape(h)}<div class="hero-in"><div class="panel"><div class="mute sm">${fmtLong(t)}</div><h1>${greet}${S.profile.name?`, ${esc(S.profile.name.split(' ')[0])}`:''}</h1>${S.profile.name?'':'<button class="link" data-a="profile" style="margin-top:2px">✨ Personalise — add your name</button>'}<p style="margin:6px 0 10px">${left} task${left===1?'':'s'} left · ${evs} upcoming event${evs===1?'':'s'} · ${att.length} need${att.length===1?'s':''} attention</p><div class="row"><button class="btn acc" data-a="quick">+ Quick add <kbd style="color:#fff;border-color:#fff8">N</kbd></button><button class="btn ghost" data-a="closeday">${S.closed[t]?'Day closed ✓':'Close the day'}</button></div></div><div class="panel">${dial()}</div></div></section>
   <div class="ov">
    <div class="oc" style="--c:var(--work)"><span class="k">💧 Water</span><span class="v">${w}<small>/${wg} glasses</small></span>${prog(w/wg*100,'var(--work)')}<div class="row"><button class="btn sm ghost" data-a="water" data-d="-1" aria-label="Remove glass">−</button><button class="btn sm" data-a="water" data-d="1">+ Glass</button></div></div>
    <div class="oc" style="--c:var(--health)"><span class="k">👟 Steps</span><span class="v">${st.toLocaleString('en-IN')}<small>/${(sg/1000)}k</small></span>${prog(st/sg*100,'var(--health)')}<button class="btn sm ghost" data-a="steps">Update steps</button></div>
@@ -563,6 +613,16 @@ function pgPlans(){
   ${dn.length?`<h2 class="sec">Completed goals</h2><div class="grid g3">${dn.map(gcard).join('')}</div>`:''}</div>`}
 
 /* ---------- HEALTH ---------- */
+function waterSuggest(){const P=S.profile;if(!P.weight)return 0;return clamp(Math.round(P.weight*(P.activity==='high'?40:P.activity==='low'?30:35)/250),4,16)}
+function bodyCard(){const P=S.profile,h=P.height/100,bmi=h&&P.weight?P.weight/(h*h):0;
+  const cat=!bmi?'':bmi<18.5?['Underweight','var(--work)']:bmi<23?['Healthy','var(--health)']:bmi<25?['Overweight (Asian cut-off)','var(--home)']:bmi<30?['Overweight','var(--money)']:['Obese','#d4544a'];
+  const logs=Object.entries(S.health.weight).sort((a,b)=>a[0]<b[0]?-1:1).slice(-8),ws=waterSuggest();
+  if(!P.height||!P.weight)return `<div class="card"><h3>⚖️ Body</h3>${empty('Add your height and weight to see BMI, a weight trend and a water goal suggestion.')}<button class="btn sm" style="margin-top:10px" data-a="profile">Add to profile</button></div>`;
+  const diff=P.target?Math.round((P.weight-P.target)*10)/10:0;
+  return `<div class="card"><h3>⚖️ Body<span class="sp"></span><button class="link" data-a="profile">Edit</button></h3><div class="row" style="gap:18px"><div><div class="mute xs">BMI</div><b class="serif" style="font-size:26px">${bmi.toFixed(1)}</b><div><span class="tag" style="--c:${cat[1]}">${cat[0]}</span></div></div><div><div class="mute xs">Weight</div><b class="serif" style="font-size:26px">${P.weight} kg</b>${P.target?`<div class="xs mute">${diff===0?'At target 🎉':`${Math.abs(diff)} kg ${diff>0?'above':'below'} target ${P.target} kg`}</div>`:''}</div></div>
+  ${logs.length>1?`<div class="mute xs" style="margin-top:10px">Weight log</div>${bars(logs.map(([,v])=>v-Math.min(...logs.map(l=>l[1]))+1),logs.map(([d])=>String(+d.slice(8))),{h:70,color:'var(--learning)',fmt:v=>''})}`:''}
+  <form class="inl" data-f="weight" style="margin-top:10px"><input name="v" type="number" step="0.1" min="20" max="300" placeholder="Today's weight (kg)" aria-label="Today's weight"><button class="btn sm">Log</button></form>
+  ${ws&&ws!==S.health.goals.water?`<div class="row sm" style="margin-top:10px"><span>💧 Suggested water: <b>${ws} glasses</b>/day for your weight</span><button class="btn sm ghost" data-a="watersug">Use it</button></div>`:''}</div>`}
 function pgHealth(){
   const t=T(),G=S.health.goals,w=S.health.water[t]||0,st=S.health.steps[t]||0,sl=S.health.sleep[t]||0,d7=last(7),lb=d7.map(d=>DOW[parseD(d).getDay()].slice(0,2));
   const meals=S.health.meals.filter(m=>m.date>=t&&m.date<=addDays(t,6)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:['Breakfast','Lunch','Snack','Dinner'].indexOf(a.slot)-['Breakfast','Lunch','Snack','Dinner'].indexOf(b.slot));
@@ -577,6 +637,7 @@ function pgHealth(){
    <div class="card"><h3>This week<span class="sp"></span><button class="link" data-a="hgoals">Edit goals</button></h3><div class="mute xs">Steps</div>${bars(d7.map(d=>S.health.steps[d]||0),lb,{color:'var(--health)',h:100,fmt:v=>v.toLocaleString('en-IN')})}<div class="grid g2" style="margin-top:10px"><div><div class="mute xs">Water (glasses)</div>${bars(d7.map(d=>S.health.water[d]||0),lb,{color:'var(--work)',h:80})}</div><div><div class="mute xs">Sleep (hours)</div>${bars(d7.map(d=>S.health.sleep[d]||0),lb,{color:'var(--learning)',h:80})}</div></div></div>
    <div class="card"><h3>🏋️ Workouts<span class="sp"></span><button class="btn sm" ${nw('workout')}>+ Log</button></h3><div class="mute sm" style="margin-bottom:6px">${sum(S.health.workouts.filter(x=>d7.includes(x.date)).map(x=>x.min))} active minutes this week · counts toward your Exercise habit</div><div class="list">${wo.map(x=>`<div class="li" ${ed('workout',x.id)} style="cursor:pointer"><span style="font-size:20px">${{Run:'🏃',Yoga:'🧘',Strength:'🏋️',Cycling:'🚴',Swim:'🏊',Walk:'🚶'}[x.type]||'💪'}</span><div class="t">${esc(x.type)}<small>${rel(x.date)}</small></div><b>${x.min} min</b></div>`).join('')||empty('No workouts yet.')}</div></div>
    <div class="card"><h3>🥗 Meal plan<span class="sp"></span><button class="btn sm" ${nw('meal')}>+ Meal</button></h3><div class="mute xs" style="margin-bottom:6px">Ingredients are added to the family shopping list automatically.</div><div class="list">${meals.map(m=>`<div class="li" ${ed('meal',m.id)} style="cursor:pointer"><span class="tag" style="--c:var(--home)">${esc(m.slot)}</span><div class="t">${esc(m.name)}<small>${rel(m.date)} · ${esc(m.ingredients.join(', '))}</small></div></div>`).join('')||empty('No meals planned this week.')}</div></div>
+   ${bodyCard()}
    <div class="card"><h3>🎯 Health goals</h3>${[['Water',w,G.water,'glasses','var(--work)'],['Steps',st,G.steps,'steps','var(--health)'],['Sleep',sl,G.sleep,'hours','var(--learning)'],['Active minutes (week)',sum(S.health.workouts.filter(x=>d7.includes(x.date)).map(x=>x.min)),150,'min','var(--money)']].map(([l,v,g,u,c])=>`<div style="margin-bottom:10px"><div class="row sm"><span>${l}</span><span class="sp"></span><span class="mute">${(+v).toLocaleString('en-IN')} / ${g.toLocaleString('en-IN')} ${u}</span></div>${prog(v/g*100,c)}</div>`).join('')}<button class="btn sm ghost" data-a="hgoals">Edit goals</button></div>
   </div></div>`}
 
@@ -656,22 +717,36 @@ function pgJournal(){
 const RENDER={today:pgToday,calendar:pgCalendar,plans:pgPlans,health:pgHealth,money:pgMoney,family:pgFamily,library:pgLibrary,journal:pgJournal};
 
 /* ================= shell ================= */
+function applyLook(){const g=clamp(+S.settings.glass,0,100)/100,dk=S.settings.theme==='dark',r=document.documentElement.style,b=dk?'40,38,46':'255,253,248',f=x=>x.toFixed(2);
+  r.setProperty('--glass-bg',`rgba(${b},${f(1-.5*g)})`);r.setProperty('--sheet-bg',`rgba(${b},${f(1-.25*g)})`);r.setProperty('--nav-bg',`rgba(${b},${f(.94-.5*g)})`);
+  r.setProperty('--glass-blur',Math.round(28*g)+'px');r.setProperty('--nav-blur',Math.round(8+26*g)+'px');r.setProperty('--glass-sat',f(1+.8*g));
+  r.setProperty('--glass-border',`rgba(255,255,255,${f(dk?.05+.1*g:.25+.45*g)})`);r.setProperty('--glass-hi',`rgba(255,255,255,${f(dk?.04+.1*g:.3+.5*g)})`);r.setProperty('--blob-o',f(.2+.8*g));
+  document.documentElement.classList.toggle('nomotion',S.settings.motion===false)}
+const glassName=v=>v<=0?'Off':v<35?'Subtle':v<70?'Medium':v<90?'Strong':'Crystal';
+const NAV=['today','calendar','money','health'];
+function renderNav(){const nav=$('#bnav');
+  if(!nav.querySelector('.ind'))nav.innerHTML='<span class="ind"></span>'+NAV.map(k=>`<button data-a="go" data-p="${k}">${svgI(k)}<span>${PAGES.find(p=>p[0]===k)[1]}</span></button>`).join('')+`<button data-a="more" data-k="more">${svgI('more')}<span>More</span></button>`;
+  const idx=NAV.includes(page)?NAV.indexOf(page):4;
+  $$('#bnav button').forEach((b,i)=>{if(i===idx)b.classList.add('on');else b.classList.remove('on')});
+  nav.querySelector('.ind').style.transform=`translateX(${idx*100}%)`;
+  nav.querySelector('[data-k=more] span').textContent=NAV.includes(page)?'More':PAGES.find(p=>p[0]===page)[1]}
+function enterAnim(){const m=$('#main');m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');clearTimeout(enterAnim.t);enterAnim.t=setTimeout(()=>m.classList.remove('enter'),1000)}
 function render(){
-  document.documentElement.dataset.theme=S.settings.theme;
+  document.documentElement.dataset.theme=S.settings.theme;applyLook();
   $('meta[name=theme-color]').content=S.settings.theme==='dark'?'#1c1a21':'#f7f1e6';
-  $('#side').innerHTML=`<div class="logo"><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#9fd0ee"/><circle cx="23" cy="12" r="5" fill="#ffd977"/><path d="M0 26 Q10 16 20 24 T34 22 V34H0Z" fill="#6fb08a"/></svg><b class="serif" style="font-size:19px">My Tracker</b></div>`+PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" data-a="go" data-p="${k}" style="--c:${c}"><span class="dot"></span>${l}</button>`).join('')+`<span class="sp"></span><button class="navb" data-a="cmd">${svgI('search')} Search <kbd style="margin-left:auto">Ctrl K</kbd></button><button class="navb" data-a="settings">⚙️ Data & settings</button>`;
-  const main4=['today','calendar','money','health'];
-  $('#bnav').innerHTML=main4.map(k=>`<button class="${page===k?'on':''}" data-a="go" data-p="${k}">${svgI(k)}${PAGES.find(p=>p[0]===k)[1]}</button>`).join('')+`<button class="${main4.includes(page)?'':'on'}" data-a="more">${svgI('more')}${main4.includes(page)?'More':PAGES.find(p=>p[0]===page)[1]}</button>`;
+  $('#side').innerHTML=`<div class="logo"><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#9fd0ee"/><circle cx="23" cy="12" r="5" fill="#ffd977"/><path d="M0 26 Q10 16 20 24 T34 22 V34H0Z" fill="#6fb08a"/></svg><b class="serif" style="font-size:19px">My Tracker</b></div>`+PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" data-a="go" data-p="${k}" style="--c:${c}"><span class="dot"></span>${l}</button>`).join('')+`<span class="sp"></span><button class="navb" data-a="cmd">${svgI('search')} Search <kbd style="margin-left:auto">Ctrl K</kbd></button><button class="navb" data-a="settings">⚙️ Settings</button>`;
+  renderNav();
   const sy=window.scrollY;$('#main').innerHTML=RENDER[page]();window.scrollTo(0,sy);
   attachDrags();
 }
-function go(p){if(!RENDER[p])return;page=p;history.replaceState(null,'','#'+p);closeModal();render();window.scrollTo({top:0,behavior:'smooth'})}
+function go(p){if(!RENDER[p])return;const same=p===page;page=p;history.replaceState(null,'','#'+p);closeModal();window.scrollTo({top:0,behavior:same?'smooth':'instant'});render();if(!same)enterAnim()}
 
 /* ================= modal / toast / forms ================= */
 let modalDel=null;
-function openModal(html){const m=$('#modal');m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;setTimeout(()=>{const f=$('#modal input:not([type=hidden]):not([type=file]),#modal textarea');f&&f.focus()},60)}
+function closeModalAnim(){const m=$('#modal');if(m.hidden)return;m.classList.add('closing');setTimeout(()=>{if(m.classList.contains('closing')){m.classList.remove('closing');closeModal()}},220)}
+function openModal(html){const m=$('#modal');m.classList.remove('closing');m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;setTimeout(()=>{const f=$('#modal input:not([type=hidden]):not([type=file]),#modal textarea');f&&f.focus()},60)}
 function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML='';modalDel=null}
-$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
+$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModalAnim()});
 function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;$('#toasts').append(el);setTimeout(()=>el.remove(),2600)}
 function field(f,v){const id='f_'+f.k,w=f.full||['textarea','image'].includes(f.t)||f.t==='check'?'full':'';
   if(f.t==='check')return `<div class="fld ck ${w}"><label><input type="checkbox" name="${f.k}" ${v?'checked':''}> ${f.l}</label></div>`;
@@ -693,6 +768,8 @@ document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.img){const f=el.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('Please choose an image file');return}
     const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,320/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.82);$(`#mf [name="${el.dataset.img}"]`).value=u;const pv=$('#pv_'+el.dataset.img);pv.src=u;pv.style.display='block'};im.onerror=()=>toast('Could not read that image');im.src=r.result};r.readAsDataURL(f);return}
   if(el.dataset.j){const d=UI.jDate,j=S.journal[d]=S.journal[d]||{mood:0,text:'',good:['','',''],reflection:''};j.good=j.good||['','',''];const k=el.dataset.j;if(k.startsWith('good'))j.good[+k.slice(4)]=el.value.trim();else j[k]=el.value.trim();save();toast('Journal saved');return}
+  if(el.id==='gi'){save();return}
+  if(el.id==='mo'){S.settings.motion=el.checked;save();applyLook();return}
   if('jgo' in el.dataset){const v=el.value;if(/^\d{4}-\d\d-\d\d$/.test(v)&&v<=T()){UI.jDate=v;render();window.scrollTo({top:0,behavior:'smooth'})}else toast('Pick a day up to today');return}
   if(el.dataset.rv){S.reviews[el.dataset.rv]=el.value.trim();save();toast('Weekly review saved')}});
 
@@ -838,9 +915,10 @@ function openClose(){const t=T(),ti=todayItems().filter(i=>i.kind==='task'),dn=t
 
 /* ================= actions ================= */
 const A={
- go:el=>go(el.dataset.p),more:()=>openModal(`<h2 style="margin-bottom:12px">All pages</h2><div class="grid" style="grid-template-columns:1fr 1fr">${PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" style="--c:${c};background:var(--bg)" data-a="go" data-p="${k}"><span class="dot"></span>${l}</button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn ghost" data-a="cmd">🔍 Search</button><button class="btn ghost" data-a="settings">⚙️ Data & settings</button></div>`),
- close:closeModal,quick:()=>openQuick(),cmd:()=>openCmd(),closeday:openClose,
+ go:el=>go(el.dataset.p),more:()=>openModal(`<h2 style="margin-bottom:12px">All pages</h2><div class="grid" style="grid-template-columns:1fr 1fr">${PAGES.map(([k,l,c])=>`<button class="navb ${page===k?'on':''}" style="--c:${c};background:var(--bg)" data-a="go" data-p="${k}"><span class="dot"></span>${l}</button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn ghost" data-a="cmd">🔍 Search</button><button class="btn ghost" data-a="settings">⚙️ Settings</button></div>`),
+ close:closeModalAnim,quick:()=>openQuick(),cmd:()=>openCmd(),closeday:openClose,
  theme:()=>{S.settings.theme=S.settings.theme==='dark'?'light':'dark';commit()},
+ settheme:el=>{S.settings.theme=el.dataset.v;save();render();$$('#modal .seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===el.dataset.v))},
  edit:el=>openEditor(el.dataset.e,el.dataset.id),
  new:el=>openEditor(el.dataset.e,null,el.dataset.def?JSON.parse(el.dataset.def):{}),
  fdel:()=>{if(modalDel&&confirm('Delete this item? This cannot be undone.')){modalDel();closeModal();commit();toast('Deleted')}},
@@ -883,7 +961,17 @@ const A={
    if($('#cf')?.checked){todayItems().filter(i=>i.kind==='task'&&!i.done).forEach(i=>{i.date=addDays(t,1);n++})}
    S.closed[t]=true;closeModal();commit();toast(`🌙 Day closed${n?` · ${n} task${n>1?'s':''} moved to tomorrow`:''}. Rest well.`)},
  notify:async()=>{if(!('Notification' in window))return toast('This browser does not support notifications — in-app reminders still work');const p=await Notification.requestPermission();toast(p==='granted'?'🔔 Reminders on — you will be notified at event times while this page is open':'Notifications blocked — in-app reminders will still appear')},
- settings:()=>openModal(`<h2>Data & settings</h2><p class="mute sm">Everything is stored only in this browser (localStorage). Nothing leaves your device.</p><div class="list"><div class="li"><div class="t">Theme<small>Currently ${S.settings.theme}</small></div><button class="btn sm ghost" data-a="theme">Toggle</button></div><div class="li"><div class="t">Reminders<small>Browser notifications at event times</small></div><button class="btn sm ghost" data-a="notify">Enable</button></div><div class="li"><div class="t">Budgets & reading goal</div><button class="btn sm ghost" data-a="budget">Edit</button></div><div class="li"><div class="t">Export backup<small>Download all data as JSON</small></div><button class="btn sm ghost" data-a="export">Export</button></div><div class="li"><div class="t">Import backup</div><label class="btn sm ghost" style="display:inline-flex;align-items:center">Import<input type="file" accept="application/json" id="imp" hidden></label></div><div class="li"><div class="t">Reset to demo data<small>Replaces everything with fresh sample data for today</small></div><button class="btn sm ghost danger" data-a="reset">Reset</button></div></div><div class="mute xs" style="margin-top:10px">Shortcuts: <kbd>N</kbd> quick add · <kbd>Ctrl/⌘ K</kbd> search · <kbd>Esc</kbd> close</div>`),
+ profile:()=>{const P=S.profile;form('Your profile',[{k:'name',l:'Name',full:1},{k:'age',l:'Age',t:'number',min:0},{k:'sex',l:'Sex',t:'select',o:[['','Prefer not to say'],['female','Female'],['male','Male'],['other','Other']]},{k:'height',l:'Height (cm)',t:'number',min:0},{k:'weight',l:'Weight (kg)',t:'number',min:0},{k:'target',l:'Target weight (kg)',t:'number',min:0},{k:'activity',l:'Activity level',t:'select',o:[['low','Mostly sitting'],['moderate','Moderately active'],['high','Very active']]},{k:'img',l:'Profile photo',t:'image'}],P,o=>{
+   if(o.age>120)return 'Age looks too high';if(o.height&&(o.height<50||o.height>250))return 'Height should be between 50 and 250 cm';if(o.weight&&(o.weight<20||o.weight>300))return 'Weight should be between 20 and 300 kg';if(o.target&&(o.target<20||o.target>300))return 'Target weight should be between 20 and 300 kg';
+   o.name=o.name.slice(0,40);if(o.weight&&o.weight!==P.weight)S.health.weight[T()]=Math.round(o.weight*10)/10;Object.assign(P,o);setTimeout(()=>toast('Profile saved'),50)})},
+ watersug:()=>{const s=waterSuggest();if(!s)return;S.health.goals.water=s;commit();toast(`💧 Water goal set to ${s} glasses`)},
+ settings:()=>openModal(`<h2>Settings</h2>
+  <h3 style="margin-top:14px">Profile</h3><div class="li"><div class="av" style="width:46px;height:46px;--c:var(--accent)">${S.profile.img?`<img src="${esc(S.profile.img)}" alt="">`:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="var(--accent)"/><text x="30" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${esc((S.profile.name||'?').charAt(0).toUpperCase())}</text></svg>`}</div><div class="t">${esc(S.profile.name||'Add your name')}<small>${[S.profile.age&&S.profile.age+' yrs',S.profile.height&&S.profile.height+' cm',S.profile.weight&&S.profile.weight+' kg'].filter(Boolean).join(' · ')||'Age, height, weight & goals'}</small></div><button class="btn sm ghost" data-a="profile">Edit</button></div>
+  <h3 style="margin-top:16px">Appearance</h3>
+  <div class="li"><div class="t">Theme</div><div class="seg"><button class="${S.settings.theme!=='dark'?'on':''}" data-a="settheme" data-v="light">Light</button><button class="${S.settings.theme==='dark'?'on':''}" data-a="settheme" data-v="dark">Dark</button></div></div>
+  <div style="padding:10px 0;border-bottom:1px dashed var(--line)"><div class="row"><span>Liquid glass intensity</span><span class="sp"></span><b id="giv">${glassName(S.settings.glass)}</b></div><input type="range" class="range" id="gi" min="0" max="100" step="5" value="${S.settings.glass}" aria-label="Glass intensity"><div class="row xs mute"><span>Solid</span><span class="sp"></span><span>Crystal</span></div></div>
+  <div class="li"><label class="switch t" for="mo"><input type="checkbox" id="mo" ${S.settings.motion!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--accent)"> Smooth animations<small style="display:inline;margin-left:4px">(turn off to save battery)</small></label></div>
+  <h3 style="margin-top:16px">Data</h3><p class="mute sm">Everything is stored only on this device. Nothing leaves it.</p><div class="list"><div class="li"><div class="t">Reminders<small>Browser notifications at event times</small></div><button class="btn sm ghost" data-a="notify">Enable</button></div><div class="li"><div class="t">Budgets & reading goal</div><button class="btn sm ghost" data-a="budget">Edit</button></div><div class="li"><div class="t">Export backup<small>Download all data as JSON</small></div><button class="btn sm ghost" data-a="export">Export</button></div><div class="li"><div class="t">Import backup</div><label class="btn sm ghost" style="display:inline-flex;align-items:center">Import<input type="file" accept="application/json" id="imp" hidden></label></div><div class="li"><div class="t">Reset to demo data<small>Replaces everything with fresh sample data for today</small></div><button class="btn sm ghost danger" data-a="reset">Reset</button></div></div><div class="mute xs" style="margin-top:10px">Shortcuts: <kbd>N</kbd> quick add · <kbd>Ctrl/⌘ K</kbd> search · <kbd>Esc</kbd> close</div>`),
  export:()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`my-tracker-backup-${T()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},
  reset:()=>{if(confirm('Replace ALL your data with demo data? Export a backup first if you want to keep it.')){S=seed();closeModal();commit();toast('Demo data restored')}},
 };
@@ -897,12 +985,14 @@ const F={
  shop:(f,fd)=>{const t=String(fd.get('name')||'').trim();if(!t)return;if(S.shopping.some(s=>!s.done&&s.name.toLowerCase()===t.toLowerCase()))return toast('Already on the list');S.shopping.push({id:uid(),name:t,done:false,src:'manual'});commit();setTimeout(()=>$('[data-f=shop] input')?.focus(),0)},
  steps:(f,fd)=>{const v=Number(fd.get('v'));if(fd.get('v')===''||!isFinite(v)||v<0||v>100000)return toast('Enter steps between 0 and 100,000');S.health.steps[T()]=Math.round(v);commit()},
  sleep:(f,fd)=>{const v=Number(fd.get('v'));if(fd.get('v')===''||!isFinite(v)||v<0||v>24)return toast('Enter hours between 0 and 24');S.health.sleep[T()]=Math.round(v*10)/10;commit()},
+ weight:(f,fd)=>{const v=Number(fd.get('v'));if(fd.get('v')===''||!isFinite(v)||v<20||v>300)return toast('Enter a weight between 20 and 300 kg');const w=Math.round(v*10)/10;S.health.weight[T()]=w;S.profile.weight=w;commit();toast(`⚖️ ${w} kg logged`)},
  pages:(f,fd)=>logPages(f.dataset.id,Number(fd.get('p'))),
 };
+document.addEventListener('input',e=>{if(e.target.id==='gi'){S.settings.glass=+e.target.value;applyLook();const v=$('#giv');v&&(v.textContent=glassName(S.settings.glass))}});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-f]');if(!f)return;e.preventDefault();F[f.dataset.f](f,new FormData(f))});
 document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmd();return}
-  if(e.key==='Escape'&&!$('#modal').hidden){closeModal();return}
+  if(e.key==='Escape'&&!$('#modal').hidden){closeModalAnim();return}
   if(!typing&&$('#modal').hidden&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='n'){e.preventDefault();openQuick()}});
 
 /* ================= drag & drop (mouse + touch via pointer events) ================= */
@@ -951,7 +1041,7 @@ setInterval(tick,1000);setInterval(minuteCheck,15000);
 
 /* ================= boot ================= */
 load();render();lastMin=new Date().getHours()*60+new Date().getMinutes();
-let lastY=0;window.addEventListener('scroll',()=>{const y=window.scrollY,f=$('.fab');if(y>lastY+6&&y>140)f.classList.add('hide');else if(y<lastY-6||y<140)f.classList.remove('hide');lastY=y},{passive:true});
+let lastY=0;window.addEventListener('scroll',()=>{const y=window.scrollY,f=$('.fab'),n=$('#bnav');if(y>lastY+6&&y>140){f.classList.add('hide');n.classList.add('mini')}else if(y<lastY-6||y<140){f.classList.remove('hide');n.classList.remove('mini')}lastY=y},{passive:true});
 let wasMobile=isMobile(),rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(isMobile()!==wasMobile){wasMobile=isMobile();if($('#modal').hidden)render()}},150)});
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(RENDER[p]&&p!==page){page=p;render()}});
 window.addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
