@@ -357,9 +357,12 @@ main:focus,.sheet:focus{outline:none}
   .navb:not(.mtile){flex-direction:column;gap:4px;padding:8px 4px;min-height:56px;font-size:calc(12px*var(--fs,1));line-height:calc(16px*var(--fs,1));text-align:center;justify-content:center}.side .navb svg{width:24px;height:24px}}
 
 /* ===== Simple palette and real scenery ===== */
+.hero::after{content:"";position:absolute;inset:0 0 auto;height:72px;background:linear-gradient(180deg,var(--sky),transparent);pointer-events:none}
+.hero::before{z-index:0}
+html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
 img.land{object-fit:cover;object-position:38% 34%}
-.hero{color:#14222b}.hero::before{content:"";position:absolute;inset:0 0 45%;z-index:0;background:linear-gradient(180deg,rgba(255,255,255,.34),transparent)}
-.hero.night{color:#fff}.hero.night::before{background:linear-gradient(180deg,rgba(8,16,32,.55),transparent)}
+.hero{color:#14222b}.hero::before{content:"";position:absolute;inset:0 0 45%;z-index:0;background:linear-gradient(180deg,transparent,rgba(255,255,255,.3) 72px,transparent)}
+.hero.night{color:#fff}.hero.night::before{background:linear-gradient(180deg,transparent,rgba(8,16,32,.5) 72px,transparent)}
 .hero-in{z-index:1}
 .top,[data-theme=dark] .top{position:relative;background:none}.top>*{position:relative}
 .top::before{content:"";position:absolute;inset:0 0 -48px;pointer-events:none;background:url(scene-day.webp) 40% 24%/cover;opacity:.62;-webkit-mask-image:linear-gradient(180deg,#000 20%,transparent);mask-image:linear-gradient(180deg,#000 20%,transparent)}
@@ -702,7 +705,7 @@ function pgToday(){
   const att=attention();const j=S.journal[t]||{};
   const wk=last(7);
   return `<div class="page">
-  <section class="hero ${/night|dusk/.test(sceneOf(h))?'night':''}">${landscape(h)}<div class="hero-in"><div class="hero-top"><span class="date">${fmtLong(t)}</span>${ACTIONS}</div>
+  <section class="hero ${/night|dusk/.test(sceneOf(h))?'night':''}" style="--sky:${SKY[sceneOf(h)]}">${landscape(h)}<div class="hero-in"><div class="hero-top"><span class="date">${fmtLong(t)}</span>${ACTIONS}</div>
    <div class="hero-say"><h1>${greet}${S.profile.name?`, ${esc(S.profile.name.split(' ')[0])}`:''}</h1>${S.profile.name?'':'<button class="link" data-a="profile">Add your name</button>'}</div>
    <div class="hero-glass"><div class="panel"><div class="stats"><div><b>${left}</b><span>task${left===1?'':'s'} left</span></div><div><b>${evs}</b><span>event${evs===1?'':'s'} to come</span></div><div><b>${att.length}</b><span>need${att.length===1?'s':''} attention</span></div></div><div class="row"><button class="btn acc" data-a="quick">+ Quick add <kbd style="color:#fff;border-color:#fff8">N</kbd></button><button class="btn ghost" data-a="closeday">${S.closed[t]?'Day closed ✓':'Close the day'}</button></div></div><div class="panel">${dial()}</div></div></div></section>
   <div class="ov">
