@@ -426,7 +426,6 @@ function seed(){
     it('Call the plumber about the leak',0,'',0,'home',{priority:true}),
     it("Reply to Ravi's email",0,'',0,'work',{priority:true}),
     it('Renew car insurance',0,'',0,'money'),
-    it('Water the balcony plants',0,'',0,'home',{done:true}),
     it('Submit expense report',-1,'',0,'work'),
     it('Dentist appointment',1,'10:00',45,'health',{kind:'event'}),
     it('Help Aarav with science project',1,'18:00',60,'family'),
@@ -474,7 +473,7 @@ function seed(){
   const chores=[{id:uid(),name:'Take out the trash',who:[ids[0],ids[1]],turn:1},{id:uid(),name:'Walk Biscuit (dog)',who:[ids[0],ids[1]],turn:0},{id:uid(),name:'Dinner dishes',who:[ids[0],ids[1]],turn:0}];
   const shopping=['Milk','Eggs','Bananas','Coffee beans'].map(name=>({id:uid(),name,done:false,src:'manual'}));
   meals.forEach(m=>m.ingredients.forEach(name=>shopping.push({id:uid(),name,done:m.date===t,src:'meal'})));
-  const plants=[{id:uid(),name:'Monstera',every:7,last:d(-7)},{id:uid(),name:'Tulsi',every:2,last:d(-1)},{id:uid(),name:'Snake plant',every:14,last:d(-3)}];
+  const plants=[]; // plant care was removed from the app; older saved plants are kept in the data but not shown
   const log1={},log2={};for(let i=1;i<15;i++){if(rnd()<.8)log1[d(-i)]=8+Math.floor(rnd()*30);if(rnd()<.3)log2[d(-i)]=5+Math.floor(rnd()*15)}
   const books=[
     {id:uid(),title:'The Lantern Orchard',author:'Ira Menon',total:342,current:176,color:'#b9835f',status:'reading',log:log1,img:'',doneDate:''},
@@ -497,7 +496,7 @@ function seed(){
   ];
   const trips=[]; // trips were removed from the app; older saved ones are kept in the data but not shown
   const notes=[{id:uid(),date:t,text:'Gift idea for Priya: the pottery class she mentioned.'},{id:uid(),date:d(-2),text:'Ask the landlord about the balcony railing.'}];
-  return {v:1,items,habits,health:{water,steps,sleep,weight:{},workouts,meals,goals:{water:8,steps:8000,sleep:7.5}},money:{exps,bills,jars,loans,daily:1500,monthly:45000,saveGoal:20000},family,chores,shopping,plants,books,learning,readGoal:30,journal,goals,trips,notes,series:[],reviews:{},focus:{},closed:{},settings:{theme:'light',glass:60,motion:true,plants:true,setup:true,hide:[],nav:['calendar','money','health'],text:'normal'},profile:{...PROFILE0}};
+  return {v:1,items,habits,health:{water,steps,sleep,weight:{},workouts,meals,goals:{water:8,steps:8000,sleep:7.5}},money:{exps,bills,jars,loans,daily:1500,monthly:45000,saveGoal:20000},family,chores,shopping,plants,books,learning,readGoal:30,journal,goals,trips,notes,series:[],reviews:{},focus:{},closed:{},settings:{theme:'light',glass:60,motion:true,setup:true,hide:[],nav:['calendar','money','health'],text:'normal'},profile:{...PROFILE0}};
 }
 
 /* ================= state & storage ================= */
@@ -546,7 +545,7 @@ function sanitize(s){s=clean(s);if(!validState(s))return null;
   if(!s.journal||typeof s.journal!=='object')s.journal={};
   for(const[d,j]of Object.entries(s.journal)){if(!RX.date.test(d)||!j||typeof j!=='object'){delete s.journal[d];continue}j.mood=clamp(Math.round(+j.mood||0),0,5);if(!Array.isArray(j.good))j.good=['','','']}
   ['reviews','focus','closed'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});
-  const st=s.settings||{};s.settings={theme:st.theme==='dark'?'dark':'light',glass:isFinite(+st.glass)&&st.glass!==''&&st.glass!=null?clamp(Math.round(+st.glass),0,100):60,motion:st.motion!==false,plants:st.plants!==false,setup:st.setup!==false,text:['large','xl'].includes(st.text)?st.text:'normal',
+  const st=s.settings||{};s.settings={theme:st.theme==='dark'?'dark':'light',glass:isFinite(+st.glass)&&st.glass!==''&&st.glass!=null?clamp(Math.round(+st.glass),0,100):60,motion:st.motion!==false,setup:st.setup!==false,text:['large','xl'].includes(st.text)?st.text:'normal',
     hide:(Array.isArray(st.hide)?st.hide:[]).filter(k=>HIDEABLE.includes(k)),nav:(Array.isArray(st.nav)?st.nav:['calendar','money','health']).filter((k,i,a)=>(k==='calendar'||HIDEABLE.includes(k))&&a.indexOf(k)===i).slice(0,3)};
   const pr=(s.profile&&typeof s.profile==='object')?s.profile:{};s.profile={...PROFILE0,name:String(pr.name||'').slice(0,40),age:clamp(+pr.age||0,0,120),sex:['female','male','other'].includes(pr.sex)?pr.sex:'',height:clamp(+pr.height||0,0,250),weight:clamp(+pr.weight||0,0,300),target:clamp(+pr.target||0,0,300),activity:['low','moderate','high'].includes(pr.activity)?pr.activity:'moderate',img:pr.img||''};
   if(!s.health.weight||typeof s.health.weight!=='object'||Array.isArray(s.health.weight))s.health.weight={};
@@ -619,13 +618,11 @@ const todayItems=()=>S.items.filter(i=>i.date===T());
 const monthKey=()=>T().slice(0,7);
 const monthExps=()=>S.money.exps.filter(e=>e.date.startsWith(monthKey()));
 function nextBirthday(m){if(!m.birthday)return null;const t=T(),y=+t.slice(0,4);let s=`${y}${m.birthday.slice(4)}`;if(s<t)s=`${y+1}${m.birthday.slice(4)}`;return s}
-const plantDue=p=>addDays(p.last,p.every);
 function attention(){
   const t=T(),out=[];
   S.items.filter(i=>i.kind==='task'&&!i.done&&i.date<t&&!(i.sid&&S.items.some(x=>x.sid===i.sid&&x.date>i.date&&x.date<=t))).forEach(i=>out.push({ic:'⏰',c:cc(i.cat),text:i.title,sub:`Overdue · ${fmt(i.date)}`,btns:[['Move to today','movetoday',i.id],['Done','toggle',i.id]]}));
   if(pageOn('money'))S.money.bills.filter(b=>!b.paid&&b.due<=addDays(t,3)).forEach(b=>out.push({ic:'🧾',c:'var(--money)',text:`${b.name} · ${inr(b.amount)}`,sub:b.due<t?`Overdue since ${fmt(b.due)}`:`Due ${rel(b.due).toLowerCase()}`,btns:[['Mark paid','billpaid',b.id]]}));
   if(pageOn('money'))S.money.loans.filter(l=>l.dir==='took'&&l.due&&lOwed(l)&&l.due<=addDays(t,3)).forEach(l=>out.push({ic:'↩️',c:'var(--money)',text:`Return ${inr2(lOwed(l))} to ${l.person}`,sub:l.due<t?`Was due ${fmtY(l.due)}`:`Return by: ${rel(l.due).toLowerCase()}`,btns:[['Returned','lentgot',l.id]]}));
-  if(pageOn('family')&&S.settings.plants!==false)S.plants.filter(p=>plantDue(p)<=t).forEach(p=>out.push({ic:'🪴',c:'var(--health)',text:`Water the ${p.name}`,sub:`Every ${p.every} days · last ${rel(p.last).toLowerCase()}`,btns:[['Watered','watered',p.id]]}));
   if(pageOn('family'))S.family.filter(m=>m.touch&&diffDays(m.lastContact,t)>=m.touch).forEach(m=>out.push({ic:'📞',c:'var(--family)',text:`Check in with ${m.name}`,sub:`Last contact ${rel(m.lastContact).toLowerCase()}`,btns:[['Called','called',m.id]]}));
   if(pageOn('family'))S.family.forEach(m=>{const b=nextBirthday(m);if(b&&diffDays(t,b)<=7)out.push({ic:'🎂',c:'var(--family)',text:`${m.name}'s birthday`,sub:rel(b),btns:[['Open family','go','family']]})});
   return out}
@@ -887,7 +884,6 @@ function pgFamily(){
    <div class="card"><h3>🛒 Shopping list<span class="sp"></span><span class="mute sm">${pend.length} to buy</span></h3><form class="inl" data-f="shop"><input name="name" placeholder="Add an item…" maxlength="80" aria-label="Shopping item"><button class="btn">Add</button></form><div class="list">${pend.map(s=>`<div class="li" ${sw('shop',s.id,'✓ Got it','Delete')}><button class="chk" style="--c:var(--home)" data-a="shop" data-id="${s.id}" aria-label="Got it"></button><div class="t">${esc(s.name)}${s.src==='meal'?'<small>from meal plan</small>':''}</div><button class="mute" data-a="shopdel" data-id="${s.id}" aria-label="Remove">✕</button></div>`).join('')}${got.map(s=>`<div class="li done"><button class="chk on" style="--c:var(--home)" data-a="shop" data-id="${s.id}">✓</button><div class="t">${esc(s.name)}</div></div>`).join('')}</div>${got.length?'<button class="link" data-a="shopclear">Clear bought items</button>':''}</div>
    <div class="card"><h3>👨‍👩‍👦 Shared tasks<span class="sp"></span><button class="link" ${nw('item',{cat:'family'})}>+ Task</button></h3><div class="list">${shared.map(i=>taskRow(i,1)).join('')||empty('No upcoming family tasks.')}</div></div>
    <div class="card"><h3>🎂 Birthdays & dates</h3><div class="list">${bd.map(({m,d})=>`<div class="li">${avatar(m).replace('class="av"','class="av" style="width:34px;height:34px"')}<div class="t">${esc(m.name)}<small>${fmt(d)} · turns ${+d.slice(0,4)-+m.birthday.slice(0,4)}</small></div><span class="tag" style="--c:var(--family)">${rel(d)}</span></div>`).join('')}</div></div>
-   ${S.settings.plants===false?'':`<div class="card"><h3>🪴 Plant care<span class="sp"></span><button class="link" ${nw('plant')}>+ Plant</button></h3><div class="list">${S.plants.map(p=>{const due=plantDue(p),n=diffDays(t,due);return `<div class="li"><span style="font-size:calc(24px*var(--fs,1))">🪴</span><div class="t" ${ed('plant',p.id)} style="cursor:pointer">${esc(p.name)}<small class="${n<=0?'danger':''}">${n<=0?'Needs water now':`Water in ${n} day${n===1?'':'s'}`} · every ${p.every}d</small></div><button class="btn sm ghost" data-a="watered" data-id="${p.id}">💧 Watered</button></div>`}).join('')||empty('No plants.')}</div></div>`}
   </div></div>`}
 
 /* ---------- LIBRARY ---------- */
@@ -1078,7 +1074,6 @@ document.addEventListener('change',e=>{const el=e.target;
     const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,320/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.82);$(`#mf [name="${el.dataset.img}"]`).value=u;const pv=$('#pv_'+el.dataset.img);pv.src=u;pv.style.display='block'};im.onerror=()=>toast('Could not read that image');im.src=r.result};r.readAsDataURL(f);return}
   if(el.dataset.j){const d=UI.jDate,j=S.journal[d]=S.journal[d]||{mood:0,text:'',good:['','',''],reflection:''};j.good=j.good||['','',''];const k=el.dataset.j;if(k.startsWith('good'))j.good[+k.slice(4)]=el.value.trim();else j[k]=el.value.trim();save();toast('Journal saved');return}
   if(el.id==='gi'){save();return}
-  if(el.id==='pl'){S.settings.plants=el.checked;save();render();toast(el.checked?'🪴 Plant care shown':'Plant care hidden');return}
   if(el.id==='mo'){S.settings.motion=el.checked;save();applyLook();return}
   if('jgo' in el.dataset){const v=el.value;if(/^\d{4}-\d\d-\d\d$/.test(v)&&v<=T()){UI.jDate=v;render();window.scrollTo({top:0,behavior:'smooth'})}else toast('Pick a day up to today');return}
   if(el.dataset.rv){S.reviews[el.dataset.rv]=el.value.trim();save();toast('Weekly review saved')}});
@@ -1113,7 +1108,6 @@ const ED={
  book:{name:'Book',list:()=>S.books,def:()=>({title:'',author:'',total:250,current:0,color:'#8784b3',status:'reading',log:{},img:'',doneDate:''}),
   f:[{k:'title',l:'Title',req:1,full:1},{k:'author',l:'Author'},{k:'status',l:'Status',t:'select',o:[['reading','Reading'],['want','Want to read'],['done','Finished']]},{k:'total',l:'Total pages',t:'number',min:1},{k:'current',l:'Current page',t:'number',min:0},{k:'color',l:'Cover colour',t:'select',o:COLORS},{k:'img',l:'Cover photo',t:'image'}],
   validate:o=>o.current>o.total?'Current page cannot exceed total pages':null,after:b=>{b.log=b.log||{};if(b.current>=b.total&&b.status!=='want')b.status='done';if(b.status==='done'){b.current=b.total;b.doneDate=b.doneDate||T()}else b.doneDate=''}},
- plant:{name:'Plant',list:()=>S.plants,def:()=>({name:'',every:3,last:T()}),f:[{k:'name',l:'Plant',req:1,full:1},{k:'every',l:'Water every (days)',t:'number',min:1},{k:'last',l:'Last watered',t:'date',req:1}]},
  jar:{name:'Savings jar',list:()=>S.money.jars,def:()=>({name:'',target:10000,saved:0,color:'#5f9e83'}),f:[{k:'name',l:'Jar name',req:1,full:1},{k:'target',l:'Target (₹)',t:'number',min:1},{k:'saved',l:'Saved so far (₹)',t:'number',min:0},{k:'color',l:'Colour',t:'select',o:COLORS}]},
  habit:{name:'Habit',list:()=>S.habits,def:()=>({name:'',icon:'⭐',auto:'',log:{}}),f:[{k:'name',l:'Habit',req:1},{k:'icon',l:'Emoji'},{k:'auto',l:'Auto-complete from',t:'select',o:[['','Manual only'],['read','Library pages logged'],['water','Water goal reached'],['exercise','Workout / health task'],['journal','Journal entry written']],full:1}],after:h=>{h.log=h.log||{}}},
  meal:{name:'Meal',list:()=>S.health.meals,def:()=>({date:T(),slot:'Dinner',name:'',ingredients:[]}),
@@ -1284,7 +1278,6 @@ const A={
  tstart:()=>{if(timer.run){timer.left=Math.max(0,Math.round((timer.end-Date.now())/1000));timer.run=false}else{if(timer.left<=0)timer.left=timer.total;timer.end=Date.now()+timer.left*1000;timer.run=true}saveTimer();tick();const b=$('#tbtn');b&&(b.textContent=timer.run?'Pause':'Start')},
  treset:()=>{timer.run=false;timer.left=timer.total;saveTimer();tick();const b=$('#tbtn');b&&(b.textContent='Start')},
  billpaid:el=>{const b=S.money.bills.find(x=>x.id===el.dataset.id);if(!b)return;setBillPaid(b,!b.paid);commit()},
- watered:el=>{const p=S.plants.find(x=>x.id===el.dataset.id);if(p){p.last=T();commit();toast(`🪴 ${p.name} watered`)}},
  called:el=>{const m=S.family.find(x=>x.id===el.dataset.id);if(m){m.lastContact=T();commit();toast(`📞 Marked in touch with ${m.name}`)}},
  chore:el=>{const c=S.chores.find(x=>x.id===el.dataset.id);if(!c||!c.who.length)return;const w=mName(c.who[c.turn%c.who.length]);c.turn=(c.turn+1)%c.who.length;commit();toast(`${w} did it — now it's ${mName(c.who[c.turn])}'s turn`)},
  shop:el=>{const s=S.shopping.find(x=>x.id===el.dataset.id);if(s){s.done=!s.done;commit()}},
@@ -1335,7 +1328,6 @@ const A={
   <div class="li"><div class="t">Theme</div><div class="seg"><button class="${S.settings.theme!=='dark'?'on':''}" data-a="settheme" data-v="light">Light</button><button class="${S.settings.theme==='dark'?'on':''}" data-a="settheme" data-v="dark">Dark</button></div></div>
   <div style="padding:8px 0;border-bottom:1px dashed var(--line)"><div class="row"><span>Liquid glass intensity</span><span class="sp"></span><b id="giv">${glassName(S.settings.glass)}</b></div><input type="range" class="range" id="gi" min="0" max="100" step="5" value="${S.settings.glass}" aria-label="Glass intensity"><div class="row xs mute"><span>Solid</span><span class="sp"></span><span>Crystal</span></div></div>
   <div class="li"><label class="switch t" for="mo"><input type="checkbox" id="mo" ${S.settings.motion!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--accent)"> Smooth animations<small style="display:inline;margin-left:4px">(turn off to save battery)</small></label></div>
-  <div class="li"><label class="switch t" for="pl"><input type="checkbox" id="pl" ${S.settings.plants!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--accent)"> Plant care<small style="display:inline;margin-left:4px">(Family page & reminders)</small></label></div>
   <div class="li"><div class="t">Text size</div><div class="seg">${[['normal','A'],['large','A+'],['xl','A++']].map(([k,l])=>`<button class="${S.settings.text===k?'on':''}" data-a="settext" data-v="${k}" aria-label="${({normal:'Normal',large:'Large',xl:'Extra large'})[k]} text">${l}</button>`).join('')}</div></div>
   <div class="li"><div class="t">Sections and tab bar<small>Hide what you do not use, pick your tabs</small></div><button class="btn sm ghost" data-a="sections">Choose</button></div>
   <h3 style="margin-top:16px">Data</h3><p class="mute sm">${SYNC.user?'Saved on this device and synced to your Google account.':'Everything is stored only on this device. Nothing leaves it unless you turn on cloud sync.'}</p><div class="list" id="syncbox">${syncBox()}</div><div class="list"><div class="li"><div class="t">Reminders<small>Browser notifications at event times</small></div><button class="btn sm ghost" data-a="notify">Enable</button></div><div class="li"><div class="t">Budgets & reading goal</div><button class="btn sm ghost" data-a="budget">Edit</button></div><div class="li"><div class="t">Export backup<small>Download all data as JSON</small></div><button class="btn sm ghost" data-a="export">Export</button></div><div class="li"><div class="t">Import backup</div><label class="btn sm ghost" style="display:inline-flex;align-items:center">Import<input type="file" accept="application/json" id="imp" hidden></label></div><div class="li"><div class="t">Start fresh<small>Remove all sample and test data, keep your profile and settings</small></div><button class="btn sm ghost danger" data-a="fresh">Start fresh</button></div><div class="li"><div class="t">Reset to demo data<small>Replaces everything with fresh sample data for today</small></div><button class="btn sm ghost danger" data-a="reset">Reset</button></div></div><div class="mute xs" style="margin-top:8px">Shortcuts: <kbd>N</kbd> quick add · <kbd>Ctrl/⌘ K</kbd> search · <kbd>Esc</kbd> close</div>`)},
