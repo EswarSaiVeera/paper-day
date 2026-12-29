@@ -1,7 +1,7 @@
 {
   "name": "My Tracker",
   "short_name": "My Tracker",
-  "description": "A calm, simple planner for your day, health, money, family, books and journal.",
+  "description": "A calm, simple planner for your day, health, money, shopping, family and journal.",
   "start_url": "./index.html#today",
   "scope": "./",
   "display": "standalone",
