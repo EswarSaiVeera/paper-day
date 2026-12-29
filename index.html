@@ -654,8 +654,8 @@ const PAGES=[['today','Today','#4b86ad'],['calendar','Calendar','#4b86ad'],['pla
 let page=(location.hash.slice(1)||'today');if(!PAGES.some(p=>p[0]===page))page='today';
 const UI={lent:{},money:'overview',hist:20,fullDay:false,calView:'week',calRef:T(),calSel:T(),jDate:T()};
 
-const ACTIONS=`<button class="ib" data-a="cmd" title="Search (Ctrl+K)" aria-label="Search">${svgI('search')}</button><button class="ib" data-a="theme" title="Light / dark" aria-label="Toggle theme">${svgI('moon')}</button><button class="ib" data-a="settings" title="Settings" aria-label="Settings">${svgI('gear')}</button>`;
-function topbar(title,sub){return `<div class="top"><div style="flex:1;min-width:0"><h1>${title}</h1>${sub?`<div class="mute sm">${sub}</div>`:''}</div>${ACTIONS}</div>`}
+const ACTIONS=()=>`<button class="ib" data-a="cmd" title="Search (Ctrl+K)" aria-label="Search">${svgI('search')}</button><button class="ib" data-a="theme" title="Switch to ${S.settings.theme==='dark'?'light':'dark'} mode" aria-label="Switch to ${S.settings.theme==='dark'?'light':'dark'} mode">${svgI(S.settings.theme==='dark'?'today':'moon')}</button><button class="ib" data-a="settings" title="Settings" aria-label="Settings">${svgI('gear')}</button>`;
+function topbar(title,sub){return `<div class="top"><div style="flex:1;min-width:0"><h1>${title}</h1>${sub?`<div class="mute sm">${sub}</div>`:''}</div>${ACTIONS()}</div>`}
 const prog=(p,c)=>`<div class="bar-p" style="--c:${c||'var(--accent)'}"><i style="width:${clamp(p,0,100)}%"></i></div>`;
 const empty=t=>`<div class="empty">${t}</div>`;
 function bars(vals,labels,{h=110,color='var(--accent)',colors,fmt:f=v=>v}={}){const max=Math.max(1,...vals);return `<div class="bars" style="height:${h}px">${vals.map((v,i)=>`<div class="bar" title="${esc(labels[i])}: ${esc(f(v))}"><span style="height:calc(${v/max} * (100% - 20px));background:${colors?colors[i]:color}"></span><em>${esc(labels[i])}</em></div>`).join('')}</div>`}
@@ -705,7 +705,7 @@ function pgToday(){
   const att=attention();const j=S.journal[t]||{};
   const wk=last(7);
   return `<div class="page">
-  <section class="hero ${/night|dusk/.test(sceneOf(h))?'night':''}" style="--sky:${SKY[sceneOf(h)]}">${landscape(h)}<div class="hero-in"><div class="hero-top"><span class="date">${fmtLong(t)}</span>${ACTIONS}</div>
+  <section class="hero ${/night|dusk/.test(sceneOf(h))?'night':''}" style="--sky:${SKY[sceneOf(h)]}">${landscape(h)}<div class="hero-in"><div class="hero-top"><span class="date">${fmtLong(t)}</span>${ACTIONS()}</div>
    <div class="hero-say"><h1>${greet}${S.profile.name?`, ${esc(S.profile.name.split(' ')[0])}`:''}</h1>${S.profile.name?'':'<button class="link" data-a="profile">Add your name</button>'}</div>
    <div class="hero-glass"><div class="panel"><div class="stats"><div><b>${left}</b><span>task${left===1?'':'s'} left</span></div><div><b>${evs}</b><span>event${evs===1?'':'s'} to come</span></div><div><b>${att.length}</b><span>need${att.length===1?'s':''} attention</span></div></div><div class="row"><button class="btn acc" data-a="quick">+ Quick add <kbd style="color:#fff;border-color:#fff8">N</kbd></button><button class="btn ghost" data-a="closeday">${S.closed[t]?'Day closed ✓':'Close the day'}</button></div></div><div class="panel">${dial()}</div></div></div></section>
   <div class="ov">
