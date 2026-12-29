@@ -125,9 +125,6 @@ textarea{min-height:90px;resize:vertical}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 /* plans */
 .mtn{width:100%;height:auto;display:block;border-radius:16px}
-.post{position:relative;border-radius:16px;padding:16px;background:var(--paper);box-shadow:var(--shadow);border:6px solid color-mix(in srgb,var(--c) 30%,var(--paper));overflow:hidden}
-.post .stamp{position:absolute;right:12px;top:12px;width:56px;height:66px;border:3px dashed var(--c);border-radius:6px;display:grid;place-items:center;font-size:calc(24px*var(--fs,1));transform:rotate(6deg)}
-.post h3{font-size:calc(24px*var(--fs,1));margin-right:64px}
 /* misc */
 .glasses{display:flex;gap:8px;flex-wrap:wrap}
 .glass{width:30px;height:40px;border-radius:4px 4px 8px 8px;border:2px solid var(--work);position:relative;overflow:hidden}
@@ -191,7 +188,6 @@ body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none
 [data-theme=dark] body::before{--m:14%}
 .card,.ib,.side .navb.on{background-color:var(--glass-bg);background-image:linear-gradient(160deg,var(--glass-hi),transparent 45%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi)}
 .oc{background-color:color-mix(in srgb,var(--c) 26%,var(--glass-bg));background-image:linear-gradient(160deg,var(--glass-hi),transparent 45%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi)}
-.post{background:var(--glass-bg)}
 .day,.ds,.mc:not(.sel){background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .mc{background:transparent!important}
 input[type=text],input[type=number],input[type=date],input[type=time],input:not([type]),select,textarea{background:color-mix(in srgb,var(--paper) 55%,transparent);border-color:var(--glass-border);transition:border-color .2s,box-shadow .2s}
@@ -466,7 +462,7 @@ function seed(){
     {id:uid(),name:'Rent',amount:22000,due:m1,paid:true,repeat:'none'},
   ];
   const loans=[{id:uid(),person:'Ravi',amount:100,date:d(-5),note:'Lunch at the office',pays:[]},{id:uid(),person:'Ravi',amount:50,date:d(-3),note:'Auto fare',pays:[]},{id:uid(),person:'Sneha',amount:500,date:d(-20),note:'Movie tickets',pays:[{amount:500,date:d(-6)}]},{id:uid(),dir:'took',person:'Anil',amount:800,date:d(-4),due:d(2),note:'Concert ticket',pays:[]}];
-  const jars=[{id:uid(),name:'Goa trip',target:30000,saved:18500,color:'#c2a05c'},{id:uid(),name:'Emergency fund',target:200000,saved:120000,color:'#5f9e83'},{id:uid(),name:'New laptop',target:90000,saved:32000,color:'#5f8fb4'}];
+  const jars=[{id:uid(),name:'Holiday',target:30000,saved:18500,color:'#c2a05c'},{id:uid(),name:'Emergency fund',target:200000,saved:120000,color:'#5f9e83'},{id:uid(),name:'New laptop',target:90000,saved:32000,color:'#5f8fb4'}];
   const bd=(n)=>{const x=parseD(d(n));return `1988-${pad(x.getMonth()+1)}-${pad(x.getDate())}`};
   const family=[
     {id:uid(),name:'Priya',role:'Partner',resp:'Finances, weekend plans',birthday:bd(6),lastContact:d(0),touch:1,color:'#b97f8e',img:''},
@@ -495,11 +491,11 @@ function seed(){
   const goals=[
     {id:uid(),title:'Run a 10K',deadline:d(70),cat:'health',link:'',progress:0,milestones:[{t:'Run 3K without stopping',done:true},{t:'Run 5K',done:true},{t:'Run 7K',done:false},{t:'Race day 10K',done:false}]},
     {id:uid(),title:'Read 24 books this year',deadline:iso(new Date(y,11,31)),cat:'learning',link:'books:24',progress:0,milestones:[]},
-    {id:uid(),title:'Save for Goa trip',deadline:d(18),cat:'money',link:'jar:'+jars[0].id,progress:0,milestones:[]},
+    {id:uid(),title:'Save for a holiday',deadline:d(18),cat:'money',link:'jar:'+jars[0].id,progress:0,milestones:[]},
     {id:uid(),title:'Learn watercolour basics',deadline:d(120),cat:'personal',link:'',progress:0,milestones:[{t:'Buy supplies',done:true},{t:'Finish 10 practice sheets',done:false},{t:'Paint a landscape',done:false}]},
     {id:uid(),title:'Declutter the house',deadline:d(-12),cat:'home',link:'',progress:0,milestones:[{t:'Wardrobe',done:true},{t:'Kitchen',done:true},{t:'Storeroom',done:true}]},
   ];
-  const trips=[{id:uid(),place:'Goa',start:d(18),end:d(22),budget:30000,notes:'Beach shack in Palolem. Pack sunscreen!',color:'#c2a05c',icon:'🏖️'},{id:uid(),place:'Rishikesh',start:d(64),end:d(67),budget:18000,notes:'Rafting + yoga retreat with Rohan.',color:'#5f9e83',icon:'🏔️'}];
+  const trips=[]; // trips were removed from the app; older saved ones are kept in the data but not shown
   const notes=[{id:uid(),date:t,text:'Gift idea for Priya: the pottery class she mentioned.'},{id:uid(),date:d(-2),text:'Ask the landlord about the balcony railing.'}];
   return {v:1,items,habits,health:{water,steps,sleep,weight:{},workouts,meals,goals:{water:8,steps:8000,sleep:7.5}},money:{exps,bills,jars,loans,daily:1500,monthly:45000,saveGoal:20000},family,chores,shopping,plants,books,learning,readGoal:30,journal,goals,trips,notes,series:[],reviews:{},focus:{},closed:{},settings:{theme:'light',glass:60,motion:true,plants:true,setup:true,hide:[],nav:['calendar','money','health'],text:'normal'},profile:{...PROFILE0}};
 }
@@ -699,7 +695,6 @@ function pgToday(){
   const greet=h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night';
   const left=tasks.filter(i=>!i.done).length,evs=ti.filter(i=>i.kind==='event'&&!i.done&&toMin(i.time)>=n.getHours()*60+n.getMinutes()).length;
   const w=S.health.water[t]||0,wg=S.health.goals.water,st=S.health.steps[t]||0,sg=S.health.goals.steps,pg=pagesOn(t),sp=spentOn(t),bud=S.money.daily;
-  const trip=S.trips.filter(x=>x.end>=t).sort((a,b)=>a.start<b.start?-1:1)[0];
   const pri=tasks.filter(i=>i.priority).sort((a,b)=>a.done-b.done).slice(0,3);
   const rem=tasks.filter(i=>!i.done&&!i.priority);
   const att=attention();const j=S.journal[t]||{};
@@ -713,7 +708,6 @@ function pgToday(){
    ${pageOn('health')?`<div class="oc" style="--c:var(--health)"><span class="k">👟 Steps</span><span class="v">${st.toLocaleString('en-IN')}<small>/${(sg/1000)}k</small></span>${prog(st/sg*100,'var(--health)')}<button class="btn sm ghost" data-a="steps">Update steps</button></div>`:''}
    ${pageOn('library')?`<div class="oc" style="--c:var(--learning)"><span class="k">📖 Reading</span><span class="v">${pg}<small>/${S.readGoal} pages</small></span>${prog(pg/S.readGoal*100,'var(--learning)')}<button class="btn sm ghost" data-a="go" data-p="library">Log pages</button></div>`:''}
    ${pageOn('money')?`<div class="oc" style="--c:var(--money)"><span class="k">₹ Spent today</span><span class="v">${inr(sp)}<small>/${inr(bud)}</small></span>${prog(sp/bud*100,sp>bud?'#b9473f':'var(--money)')}<button class="btn sm ghost" ${nw('exp')}>+ Expense</button></div>`:''}
-   ${pageOn('plans')?`<button class="oc" style="--c:var(--home)" data-a="go" data-p="plans"><span class="k">✈️ Next trip</span>${trip?`<span class="v">${esc(trip.place)}</span><span class="sm">${trip.start<=t?'Happening now!':`in ${diffDays(t,trip.start)} days · ${fmt(trip.start)}`}</span>`:'<span class="v">—</span><span class="sm mute">Plan one in Plans</span>'}</button>`:''}
   </div>
   <div class="grid g2">
    <div class="card tlcard">${(full=>`<h3>${full?'Timeline':'Now and next'}<span class="sp"></span><button class="link" ${nw('item',{kind:'event',time:fromMin(Math.min(23*60,Math.ceil((n.getHours()*60+n.getMinutes())/30)*30)),date:t})}>+ Add</button></h3>${full?`<div class="mute xs" style="margin-bottom:12px">Drag a block to reschedule (press and hold on touch) · tap to edit</div>${timeline(t)}`:nowNext()}${isMobile()?`<button class="btn ghost wide" data-a="fullday" aria-expanded="${full}">${full?'Show less':'Show full day'}</button>`:''}`)(!isMobile()||UI.fullDay)}</div>
@@ -739,7 +733,6 @@ function calEntries(from,to){
   S.series.forEach(s=>{for(let d=s.upto>=from?addDays(s.upto,1):from;d<=to;d=addDays(d,1))if(occurs(s,d))out.push({type:'ghost',id:s.id,date:d,time:s.time,title:'↻ '+s.title,c:cc(s.cat),fixed:1,k:s.kind})});
   if(pageOn('money'))S.money.bills.filter(b=>b.due>=from&&b.due<=to).forEach(b=>out.push({type:'bill',id:b.id,date:b.due,time:'',title:`🧾 ${b.name} ${inr(b.amount)}`,c:'var(--money)',paid:b.paid}));
   if(pageOn('money'))S.money.loans.filter(l=>l.dir==='took'&&l.due>=from&&l.due<=to&&lOwed(l)).forEach(l=>out.push({type:'owe',id:l.id,date:l.due,time:'',title:`↩️ Return ${inr2(lOwed(l))} to ${l.person}`,c:'var(--money)',fixed:1}));
-  if(pageOn('plans'))S.trips.forEach(tr=>{for(let d=tr.start>from?tr.start:from;d<=tr.end&&d<=to;d=addDays(d,1))out.push({type:'trip',id:tr.id,date:d,time:'',title:`${tr.icon||'✈️'} ${tr.place}`,c:tr.color})});
   if(pageOn('family'))S.family.forEach(m=>{if(!m.birthday)return;for(let y=+from.slice(0,4);y<=+to.slice(0,4);y++){const d=`${y}${m.birthday.slice(4)}`;if(d>=from&&d<=to)out.push({type:'member',id:m.id,date:d,time:'',title:`🎂 ${m.name}`,c:'var(--family)',fixed:1})}});
   return out.sort((a,b)=>(a.time||'99')<(b.time||'99')?-1:1)}
 const chip=e=>`<div class="chip ${e.type==='bill'?'bill':''} ${e.done?'done':''} ${e.paid?'paid':''}" style="--c:${e.c}" ${e.fixed?'':`data-chip="${e.type}:${e.id}:${e.date}"`} ${ed(e.type,e.id)} title="${esc(e.title)}">${e.time?t12(e.time).replace(':00','')+' ':''}${esc(e.title)}</div>`;
@@ -750,15 +743,15 @@ function pgCalendar(){
   const ents=calEntries(days[0],days[days.length-1]),by={};ents.forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
   const title=wkv?`${fmt(days[0])} – ${fmt(days[6])}`:parseD(ref).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
   const sel=UI.calSel;
-  return `<div class="page">${topbar('Calendar','Events, tasks, bills, trips & birthdays together')}
+  return `<div class="page">${topbar('Calendar','Events, tasks, bills & birthdays together')}
   <div class="card"><div class="row caltb" style="margin-bottom:12px"><div class="seg"><button class="${wkv?'on':''}" data-a="calview" data-v="week">Week</button><button class="${wkv?'':'on'}" data-a="calview" data-v="month">Month</button></div><span class="sp"></span><button class="ib" data-a="calnav" data-n="-1" aria-label="Previous">‹</button><button class="btn sm ghost" data-a="calnav" data-n="0">Today</button><button class="ib" data-a="calnav" data-n="1" aria-label="Next">›</button></div>
   <h2 style="margin-bottom:8px">${title}</h2>
   <div class="cal ${wkv?'week':'month'}">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}
   ${days.map(d=>{const es=by[d]||[],lim=wkv?12:3;return `<div class="day ${d===t?'today':''} ${d===sel?'sel':''} ${!wkv&&d.slice(0,7)!==ref.slice(0,7)?'out':''}" data-day="${d}" data-a="calsel" data-d="${d}"><span class="dn">${+d.slice(8)}</span>${es.slice(0,lim).map(chip).join('')}${es.length>lim?`<span class="more">+${es.length-lim} more</span>`:''}</div>`}).join('')}</div>
-  <div class="legend">${[['Work','var(--work)'],['Health','var(--health)'],['Family & birthdays','var(--family)'],['Home','var(--home)'],['Learning','var(--learning)'],['Bills','var(--money)'],['Trips','#c2a05c']].map(([l,c])=>`<span class="tag" style="--c:${c}">${l}</span>`).join('')}</div>
-  <div class="mute xs" style="margin-top:8px">Drag any chip to another day to reschedule (bills change due date, trips shift). Tap a chip to edit.</div></div>
+  <div class="legend">${[['Work','var(--work)'],['Health','var(--health)'],['Family & birthdays','var(--family)'],['Home','var(--home)'],['Learning','var(--learning)'],['Bills','var(--money)']].map(([l,c])=>`<span class="tag" style="--c:${c}">${l}</span>`).join('')}</div>
+  <div class="mute xs" style="margin-top:8px">Drag any chip to another day to reschedule (bills change their due date). Tap a chip to edit.</div></div>
   ${agenda(sel)}</div>`}
-const typeLabel=e=>e.type==='item'||e.type==='ghost'?(e.k==='event'?'Event':'Task')+(e.type==='ghost'?' · repeats':''):e.type==='member'?'Birthday':e.type==='bill'?(e.paid?'Bill · paid':'Bill · due'):e.type==='owe'?'Money to return':'Trip';
+const typeLabel=e=>e.type==='item'||e.type==='ghost'?(e.k==='event'?'Event':'Task')+(e.type==='ghost'?' · repeats':''):e.type==='member'?'Birthday':e.type==='bill'?(e.paid?'Bill · paid':'Bill · due'):'Money to return';
 function agenda(sel){const se=calEntries(sel,sel);
   return `<div class="card" style="margin-top:16px"><div class="ag-h"><h3>${fmtLong(sel)}<div class="mute xs" style="font-family:system-ui;font-weight:500;margin-top:4px">${rel(sel)} · ${se.length} item${se.length===1?'':'s'}</div></h3><div class="row"><button class="btn sm" ${nw('item',{date:sel})}>+ Add</button><button class="btn sm ghost" ${nw('bill',{due:sel})}>+ Bill</button></div></div>
   <div class="list">${se.map(e=>`<div class="li ${e.done||e.paid?'done':''}" ${e.type==='item'?sw('item',e.id,e.done?'↺ Not done':'✓ Done','Next day →'):e.type==='bill'&&!e.paid?sw('bill',e.id,'✓ Paid',''):''} style="--c:${e.c}"><span class="ag-time">${e.time?t12(e.time):'All day'}</span><span class="bar-l"></span><div class="t" ${ed(e.type,e.id)} style="cursor:pointer">${esc(e.title)}<small>${typeLabel(e)}</small></div><div class="row" style="flex-wrap:nowrap;gap:8px">${e.type==='bill'&&!e.paid?`<button class="btn sm ghost" data-a="billpaid" data-id="${e.id}">Pay</button>`:''}${e.type==='item'?`<button class="btn sm ghost" data-a="toggle" data-id="${e.id}" aria-label="${e.done?'Mark not done':'Mark done'}">${e.done?'↺':'✓'}</button>`:''}${e.fixed?'':`<button class="btn sm ghost" data-a="move" data-e="${e.type}" data-id="${e.id}" data-d="${e.date}" aria-label="Move to another day">⇢</button>`}</div></div>`).join('')||empty('Nothing on this day — tap + Add.')}</div></div>`}
@@ -769,7 +762,7 @@ function calMobile(){
   else{const f=ref.slice(0,8)+'01',s=weekStart(f);days=[...Array(42)].map((_,i)=>addDays(s,i));if(days[35].slice(0,7)!==ref.slice(0,7))days=days.slice(0,35);title=parseD(ref).toLocaleDateString('en-IN',{month:'long',year:'numeric'})}
   const by={};calEntries(days[0],days[days.length-1]).forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
   const dots=d=>`<span class="dots">${[...new Set((by[d]||[]).map(e=>e.c))].slice(0,3).map(c=>`<i style="--c:${c}"></i>`).join('')}</span>`;
-  return `<div class="page">${topbar('Calendar','Events, tasks, bills, trips & birthdays')}
+  return `<div class="page">${topbar('Calendar','Events, tasks, bills & birthdays')}
   <div class="card"><div class="row caltb" style="margin-bottom:12px"><div class="seg"><button class="${wkv?'on':''}" data-a="calview" data-v="week">Week</button><button class="${wkv?'':'on'}" data-a="calview" data-v="month">Month</button></div><span class="sp"></span><button class="ib" data-a="calnav" data-n="-1" aria-label="Previous">‹</button><button class="btn sm ghost" data-a="calnav" data-n="0">Today</button><button class="ib" data-a="calnav" data-n="1" aria-label="Next">›</button></div>
   <h2 style="margin-bottom:8px;font-size:calc(20px*var(--fs,1))">${title}</h2>
   ${wkv?`<div class="dstrip" id="swipe">${days.map(d=>`<button class="ds ${d===t?'today':''} ${d===sel?'sel':''}" data-a="calsel" data-d="${d}"><span class="w">${DOW[parseD(d).getDay()].slice(0,2)}</span><span class="n">${+d.slice(8)}</span>${dots(d)}</button>`).join('')}</div>`
@@ -779,7 +772,6 @@ function calMobile(){
 function moveEntry(type,id,from,to){const n=diffDays(from,to);if(!n)return false;
   if(type==='item'){const i=S.items.find(x=>x.id===id);if(!i)return false;i.date=to}
   else if(type==='bill'){const b=S.money.bills.find(x=>x.id===id);if(!b)return false;b.due=to}
-  else if(type==='trip'){const tr=S.trips.find(x=>x.id===id);if(!tr)return false;tr.start=addDays(tr.start,n);tr.end=addDays(tr.end,n)}
   else return false;UI.calSel=to;UI.calRef=to;commit();toast(`Moved to ${fmt(to)}`);return true}
 
 /* ---------- PLANS ---------- */
@@ -801,11 +793,9 @@ function pgPlans(){
   const gcard=g=>{const p=goalPct(g),days=diffDays(t,g.deadline);return `<div class="card" style="--c:${cc(g.cat)}"><h3><span class="tag" style="--c:${cc(g.cat)}">${CATS[g.cat]}</span><span class="sp"></span><button class="link" ${ed('goal',g.id)}>Edit</button></h3><h3 style="font-size:calc(20px*var(--fs,1))">${esc(g.title)}</h3><div class="row sm" style="margin-bottom:8px"><b>${p}%</b><span class="sp"></span><span class="${days<0&&p<100?'danger':'mute'}">${p>=100?'Completed 🎉':days<0?`${-days} days overdue`:`${days} days left · ${fmt(g.deadline)}`}</span></div>${prog(p,cc(g.cat))}
    ${g.link?`<div class="mute xs" style="margin-top:8px">🔗 Tracks ${g.link.startsWith('books')?'books finished in Library':'savings jar in Money'} automatically</div>`:''}
    ${g.milestones.length?`<div class="list" style="margin-top:8px">${g.milestones.map((m,i)=>`<div class="li ${m.done?'done':''}"><button class="chk ${m.done?'on':''}" style="--c:${cc(g.cat)}" data-a="ms" data-id="${g.id}" data-i="${i}">${m.done?'✓':''}</button><div class="t">${esc(m.t)}</div></div>`).join('')}</div>`:!g.link?`<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-a="gstep" data-id="${g.id}" data-n="-10">−10%</button><button class="btn sm ghost" data-a="gstep" data-id="${g.id}" data-n="10">+10%</button></div>`:''}</div>`};
-  return `<div class="page">${topbar('Plans','Goals, milestones, trips & your weekly review')}
+  return `<div class="page">${topbar('Plans','Goals, milestones & your weekly review')}
   <div class="card"><h3>Goal mountain<span class="sp"></span><button class="btn sm" ${nw('goal')}>+ Goal</button></h3>${mountain(S.goals)}<div class="row sm" style="margin-top:8px"><span>⛳ ${act.length} climbing</span><span>🏁 ${dn.length} at the summit</span><span class="mute">· base camp 0% → summit 100%</span></div>${mountainLegend(S.goals)}</div>
   <h2 class="sec">Upcoming goals</h2><div class="grid g3">${act.map(gcard).join('')||empty('No active goals — add one!')}</div>
-  <h2 class="sec">Trips<button class="btn sm" style="margin-left:8px" ${nw('trip')}>+ Trip</button></h2>
-  <div class="grid g2">${S.trips.slice().sort((a,b)=>a.start<b.start?-1:1).map(tr=>{const n=diffDays(t,tr.start),past=tr.end<t;return `<div class="post" style="--c:${tr.color}" ${ed('trip',tr.id)}><div class="stamp">${esc(tr.icon||'✈️')}</div><div class="mute xs">GREETINGS FROM</div><h3 class="serif">${esc(tr.place)}</h3><div class="sm">${fmt(tr.start)} → ${fmt(tr.end)} · ${diffDays(tr.start,tr.end)+1} days</div><div class="sm" style="margin:8px 0;font-style:italic">${esc(tr.notes)}</div><div class="row sm"><b>${past?'Memories made ✓':n<=0?'On the trip now!':`${n} days to go`}</b><span class="sp"></span><span>Budget ${inr(tr.budget)}</span></div></div>`}).join('')||empty('No trips planned.')}</div>
   <h2 class="sec">Weekly review · ${fmt(ws)}</h2>
   <div class="card"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:12px">
    <div><div class="mute xs">Tasks done</div><b class="serif" style="font-size:calc(24px*var(--fs,1))">${wDone}/${wTasks.length}</b></div><div><div class="mute xs">Habit completion</div><b class="serif" style="font-size:calc(24px*var(--fs,1))">${hPct}%</b></div><div><div class="mute xs">Spent this week</div><b class="serif" style="font-size:calc(24px*var(--fs,1))">${inr(wSpend)}</b></div><div><div class="mute xs">Average mood</div><b class="serif" style="font-size:calc(24px*var(--fs,1))">${mAvg?MOODS[Math.round(mAvg)].e+' '+mAvg.toFixed(1):'—'}</b></div><div><div class="mute xs">Pages read</div><b class="serif" style="font-size:calc(24px*var(--fs,1))">${sum(wd.map(pagesOn))}</b></div></div>
@@ -1117,8 +1107,6 @@ const ED={
  goal:{name:'Goal',list:()=>S.goals,def:()=>({title:'',deadline:addDays(T(),30),cat:'personal',link:'',progress:0,milestones:[]}),
   f:[{k:'title',l:'Goal',req:1,full:1},{k:'cat',l:'Area',t:'select',o:catOpts},{k:'deadline',l:'Deadline',t:'date',req:1},{k:'link',l:'Progress source',t:'select',o:linkOpts,full:1},{k:'progress',l:'Manual progress % (if no milestones)',t:'number',min:0,full:1},{k:'ms',l:'Milestones — one per line, start with [x] when done',t:'textarea'}],
   toForm:g=>({...g,ms:g.milestones.map(m=>(m.done?'[x] ':'')+m.t).join('\n')}),fromForm:o=>{const{ms,...r}=o;r.progress=clamp(r.progress,0,100);r.milestones=ms.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>({done:/^\[x\]/i.test(s),t:s.replace(/^\[x\]\s*/i,'')}));return r}},
- trip:{name:'Trip',list:()=>S.trips,def:()=>({place:'',start:addDays(T(),14),end:addDays(T(),17),budget:0,notes:'',color:'#5f8fb4',icon:'✈️'}),
-  f:[{k:'place',l:'Destination',req:1},{k:'icon',l:'Stamp emoji'},{k:'start',l:'Start',t:'date',req:1},{k:'end',l:'End',t:'date',req:1},{k:'budget',l:'Budget (₹)',t:'number',min:0},{k:'color',l:'Postcard colour',t:'select',o:COLORS},{k:'notes',l:'Notes',t:'textarea'}],validate:o=>o.end<o.start?'End date must be on or after the start':null},
  member:{name:'Family member',list:()=>S.family,def:()=>({name:'',role:'',resp:'',birthday:'',lastContact:T(),touch:7,color:'#b97f8e',img:''}),
   f:[{k:'name',l:'Name',req:1},{k:'role',l:'Relationship'},{k:'resp',l:'Responsibilities',full:1},{k:'birthday',l:'Birthday',t:'date'},{k:'lastContact',l:'Last in touch',t:'date'},{k:'touch',l:'Check in every (days, 0 = off)',t:'number',min:0},{k:'color',l:'Colour',t:'select',o:COLORS},{k:'img',l:'Portrait photo',t:'image'}],
   onDelete:m=>{S.chores.forEach(c=>c.who=c.who.filter(x=>x!==m.id));S.chores=S.chores.filter(c=>c.who.length)}},
