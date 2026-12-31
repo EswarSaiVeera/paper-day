@@ -36,6 +36,7 @@ Today · Calendar · Plans · Health · Money · Shopping · Family · Journal. 
 - Expenses update Today's budget, Money's charts and the weekly review.
 - A mood set on Today, in Close the day or in the Journal is the same record. It feeds the weekly chart and the year-in-pixels view.
 - Calendar events appear on the Today timeline. Dragging a block on either view reschedules the same item.
+- Money → Savings holds a 100-box challenge for each year (₹20 to ₹2,000, ₹1,01,000 in all) next to the savings jars. Boxes are kept apart from expenses.
 - A savings jar that a goal is linked to drives that goal's progress.
 
 ## Known limits

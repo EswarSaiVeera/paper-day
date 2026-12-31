@@ -1,6 +1,6 @@
 // My Tracker service worker: caches the app so it opens with no connection.
 // Bump VERSION whenever index.html changes so phones pick up the update.
-const VERSION = 'mytracker-v25';
+const VERSION = 'mytracker-v26';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './scene-dawn.webp', './scene-day.webp', './scene-dusk.webp', './scene-night.webp', './peak-day.webp', './peak-night.webp'];
 
